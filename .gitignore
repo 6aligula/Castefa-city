@@ -4,3 +4,4 @@ dist/
 geo/cache/
 test-results/
 Castefa-City.html
+.env
