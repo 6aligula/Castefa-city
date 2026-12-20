@@ -21,7 +21,7 @@
  */
 import './style.css'
 import * as T from 'three'
-import {createPerson,createCar} from './actors.js'
+import {createPerson,createCar,setContactShadows} from './actors.js'
 import {createCoast} from './coast.js'
 import {buildBeach} from './beach.js'
 import {buildCity} from './city.js'
@@ -38,6 +38,7 @@ import {createFollowCamera} from './camera.js'
 import {createWake} from './wake.js'
 import {createInput} from './input.js'
 import {loadMedia} from './media.js'
+import {createPost} from './post.js'
 import {useMedia} from './surfaces.js'
 
 const $=s=>document.getElementById(s)
@@ -63,6 +64,8 @@ async function start(){
   // sol de tarde queme la arena y las fachadas claras.
   renderer.toneMapping=T.NeutralToneMapping
   renderer.toneMappingExposure=1.08
+  // Count draw calls for the whole frame (post-processing renders several passes).
+  renderer.info.autoReset=false
   const canvas=renderer.domElement
   $('view').append(canvas)
   const resize=()=>{
@@ -71,9 +74,14 @@ async function start(){
     camera.updateProjectionMatrix()
     renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.6,Math.sqrt(2950000/(innerWidth*innerHeight))))
     renderer.setSize(innerWidth,innerHeight)
+    post?.setSize(innerWidth,innerHeight)
   }
+  let post=null
   window.addEventListener('resize',resize)
   resize()
+  // Ambient occlusion and bloom on desktop; touch devices draw directly.
+  post=createPost(renderer,scene,camera,{enabled:!matchMedia('(pointer:coarse)').matches&&!/[?&]post=0/.test(location.search)})
+  setContactShadows(!post.enabled)
 
   const coast=createCoast(scene,renderer,media.sky)
   const beach=buildBeach(scene,solids)
@@ -347,7 +355,8 @@ async function start(){
     life(time,pos,game.active?selected:null)
     sound.update(dt,{time,speed:pace,beach:clamp((pos.z+40)/80,0,1),driving:driving(),paused:false})
     if(!hidden)hud()
-    renderer.render(scene,camera)
+    renderer.info.reset()
+    post.render()
   }
   // Lectura de estado para scripts/smoke.mjs (docs/FUNCIONALIDADES.md). Solo lectura.
   window.castefa={state:()=>({
@@ -355,7 +364,7 @@ async function start(){
     player:{x:player.position.x,y:player.position.y,z:player.position.z},
     car:{x:car.position.x,z:car.position.z,v:carState.v,yaw:carState.yaw},
     match:{active:game.active,phase:game.phase,score:game.score,opponent:game.opponent},
-    render:{calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,fps:Math.round(fps)}
+    render:{post:post.enabled,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,fps:Math.round(fps)}
   })}
   travel(spawn)
   update(.001)

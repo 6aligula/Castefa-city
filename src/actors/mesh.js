@@ -22,6 +22,8 @@ export const glass = new THREE.MeshPhongMaterial({
 })
 glass.forceSinglePass = true
 export const shade = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false })
+/** Muestra u oculta las sombras de contacto falsas (sobran con oclusión ambiental real). */
+export function setContactShadows(on) { shade.visible = on }
 const palette = new Map()
 const color = c => {
   if (!palette.has(c)) palette.set(c, new THREE.Color(c))

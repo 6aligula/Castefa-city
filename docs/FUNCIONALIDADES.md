@@ -72,6 +72,7 @@ fila. Cada fila dice cómo se comprueba:
 
 | ID | Funcionalidad | Comprobación |
 | --- | --- | --- |
+| F-REN-02 | Escritorio: oclusión ambiental (GTAO), bloom y antialiasing; táctil o `?post=0`: render directo con sombras de contacto | nav (`render.post`) |
 | F-REN-01 | Menos de 1500 draw calls y 3 millones de triángulos en cada destino (`window.castefa.state().render`). Referencia con GPU, diciembre de 2026: ~190 llamadas, ~650 000 triángulos, 60 fps | nav |
 
 ## Interfaz y sonido
