@@ -30,6 +30,7 @@ import {createVolley} from './volley.js'
 import {makeTracks} from './tracks.js'
 import {populate} from './life.js'
 import {createDario} from './dario.js'
+import {createBat} from './bat.js'
 import {createSpeech} from './speech.js'
 import {createSound} from './sound.js'
 import {createRadar} from './radar.js'
@@ -100,6 +101,7 @@ async function start(){
   car.rotation.y=parkCar.yaw
   scene.add(player,car)
   const sound=createSound(),radar=createRadar(geo,travel)
+  const bat=createBat(player,{people:life.people,solids,sound:sound.play,special:dario})
   // ?hora=19:45 empieza la tarde a esa hora (17:30-20:00): útil para probar la luz.
   const hour=/^(\d{1,2}):(\d{2})$/.exec(new URLSearchParams(location.search).get('hora')||'')
   let time=hour?clamp((hour[1]*60+ +hour[2]-1050)*11,0,1649):0,mode='walk',overlay='',hidden=false,soundOn=false,noticeTimer
@@ -118,7 +120,7 @@ async function start(){
     noticeTimer=setTimeout(()=>$('notice').hidden=true,ms)
   }
   const keyHints={
-    walk:[['Moverse','W A S D'],['Correr','Shift'],['Saltar','Espacio'],['Cámara','mouse']],
+    walk:[['Moverse','W A S D'],['Correr','Shift'],['Saltar','Espacio'],['Bate','F'],['Cámara','mouse']],
     car:[['Conducir','W A S D'],['Freno','Espacio'],['Bajar','E'],['Cámara','mouse']],
     volley:[['Moverse','W A S D'],['Golpear','Espacio'],['Salir','Esc']]
   }
@@ -136,6 +138,7 @@ async function start(){
     $('atlas').hidden=game.active
     $('leave').hidden=!game.active
     $('photo').hidden=game.active
+    $('bat').hidden=value!=='walk'
     $('keys').innerHTML=keyHints[mode].map(([label,keys])=>'<div>'+label+'<small>'+keys.split(' ').map(key=>'<kbd>'+(key==='mouse'?'<svg><use href="#mouse"/></svg>':key)+'</kbd>').join('')+'</small></div>').join('')
     $('tap').textContent=game.active?'Golpear':driving()?'Freno':'Saltar'
     $('guide').textContent=game.active?'Muévete al círculo y golpea al llegar el balón. Si esperas hasta el último momento, rematas. Gana quien llegue a cinco puntos.':mobile()?'Arrastra la pantalla para mirar a tu alrededor. Usa el joystick para moverte. Toca el minimapa para viajar.':'Arrastra para mirar y usa la rueda para acercar la cámara. Pulsa E junto al coche o la pista. M abre el mapa y permite viajar. H oculta la interfaz.'
@@ -192,6 +195,7 @@ async function start(){
     }else note('Acércate a la pista o al coche')
   }
   function pass(){if(!overlay&&dario.pass())sound.play('hit')}
+  function hitBat(){if(!overlay&&mode==='walk')bat.swing()}
   function toggleMap(){if(!game.active)showOverlay(overlay==='map'?'':'map')}
   function toggleAudio(){
     soundOn=!soundOn
@@ -219,6 +223,7 @@ async function start(){
   $('leave').onclick=leaveMatch
   $('use').onclick=use
   $('pass').onclick=()=>pass()
+  $('bat').onpointerdown=hitBat
   $('photo').onclick=photo
   const input=createInput({
     canvas,stick:$('stick'),tap:$('tap'),
@@ -229,6 +234,7 @@ async function start(){
       if(code==='KeyV')toggleAudio()
       if(code==='KeyE')use()
       if(code==='KeyQ')pass()
+      if(code==='KeyF')hitBat()
       if(code==='KeyH')photo()
       return false
     },
@@ -271,7 +277,7 @@ async function start(){
     const p=player.position
     // In the sea the body sinks with the depth, up to the waist.
     p.y=walker.lift+(p.z>walkZ(p.x)+2.5?.012:.036)-waterDepth(p.x,p.z)
-    player.userData.animate(time,pace,walker.lift?'jump':dario.state.throwing?'hit':pace>5?'run':pace>.05?'walk':'idle',{accel:ev.accel,turn,landed:ev.landed})
+    player.userData.animate(time,pace,bat.state.swing?'bat':walker.lift?'jump':dario.state.throwing?'hit':pace>5?'run':pace>.05?'walk':'idle',{accel:ev.accel,turn,landed:ev.landed,swing:bat.state.progress,low:bat.state.low})
   }
   /** Coche: modelo de bicicleta con motor, frenos y resistencias (physics.js). */
   function drive(dt,x,z){
@@ -365,8 +371,10 @@ async function start(){
     city(pos.x,pos.z);beach(pos.x,pos.z)
     tracks(time,dt,player,pace,mode==='walk')
     wake(time,dt,player.position,mode==='walk'?waterDepth(player.position.x,player.position.z):0,pace)
+    bat.restore()
     life(time,pos,game.active?selected:null)
     dario.update(dt,{time,player:player.position,yaw,driving:driving(),match:game,court:selected})
+    bat.update(dt,time,canWalk)
     sound.update(dt,{time,speed:pace,beach:clamp((pos.z+40)/80,0,1),driving:driving(),paused:false})
     if(!hidden)hud()
     renderer.info.reset()
@@ -379,7 +387,8 @@ async function start(){
     player:{x:player.position.x,y:player.position.y,z:player.position.z},
     car:{x:car.position.x,z:car.position.z,v:carState.v,yaw:carState.yaw},
     match:{active:game.active,phase:game.phase,score:game.score,opponent:game.opponent},
-    dario:{mode:dario.state.mode,topic:dario.state.topic,phrase:dario.state.phrase,passes:dario.state.passes,x:dario.person.position.x,z:dario.person.position.z},
+    dario:{mode:dario.state.mode,topic:dario.state.topic,phrase:dario.state.phrase,passes:dario.state.passes,hits:dario.state.hits,down:dario.state.down,x:dario.person.position.x,z:dario.person.position.z},
+    bat:{swing:bat.state.swing,hits:bat.state.hits},
     render:{post:post.enabled,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,fps:Math.round(fps)}
   })}
   travel(spawn)

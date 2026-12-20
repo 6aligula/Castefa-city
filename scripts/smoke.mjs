@@ -105,6 +105,18 @@ try {
   else await key('q')
   await page.waitForFunction(()=>window.castefa.state().dario.topic==='buena',null,{timeout:15000})
   await capture('dario-pase')
+  // [F-BAT-01] [F-DAR-05] El bate tumba a Darío, que protesta y se levanta.
+  await page.waitForFunction(()=>window.castefa.state().dario.mode==='charla'&&!window.castefa.state().dario.down)
+  for(let i=0;i<6&&!(await state()).dario.hits;i++){
+    if(mobile)await page.tap('#bat')
+    else await key('f')
+    if(!i)await page.waitForFunction(()=>window.castefa.state().bat.swing>0&&window.castefa.state().bat.swing<.36).then(()=>capture('bate-golpe'))
+    await page.waitForFunction(()=>window.castefa.state().bat.swing===0)
+  }
+  assert.ok((await state()).dario.hits>0,'el bate alcanza a Darío')
+  await page.waitForFunction(()=>window.castefa.state().dario.topic==='golpe')
+  await capture('bate')
+  await page.waitForFunction(()=>!window.castefa.state().dario.down,null,{timeout:15000})
   if(mobile){
     await page.setViewportSize({width:844,height:390})
     await capture('horizontal')

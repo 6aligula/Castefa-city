@@ -19,6 +19,7 @@ Para mostrar las tres experiencias en un par de minutos, empieza caminando hacia
 | Jugar en la pista más próxima, subir o bajar del coche | E |
 | Sacar o devolver el balón | Espacio |
 | Pasarle el balón a Darío | Q |
+| Golpear con el bate de béisbol | F o botón «Bate» |
 | Abrir o cerrar el mapa de viaje rápido | M o clic en el minimapa |
 | Pausar la exploración, salir del partido o cerrar el mapa | Esc |
 | Pausar durante el partido | Botón de pausa |

@@ -28,7 +28,7 @@ test('Darío espera lejos, viene al acercarse a las pistas y se despide al irse'
   assert.equal(d.state.mode,'charla')
   assert.ok(dist(d.person.position,player)<3.5)
   run(45)
-  for(const topic of ['saludo','pide','ego','insulto'])assert.ok(heard.includes(topic),topic)
+  for(const topic of ['saludo','pide','ego','saque','insulto'])assert.ok(heard.includes(topic),topic)
   player.set(10.4,0,25.6)
   run(1)
   assert.equal(d.state.mode,'vuelve')

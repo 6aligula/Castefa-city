@@ -106,6 +106,14 @@ export function createSound() {
         note('sine', 235, 94, 0.19, 0.36)
         note('noise', 5100, 840, 0.15, 0.45)
         break
+      case 'swing':
+        note('noise', 620, 3300, 0.24, 0.3, 0.05, 0, 0.09)
+        break
+      case 'bat':
+        note('triangle', 520, 150, 0.12, 0.5)
+        note('sine', 150, 52, 0.22, 0.5)
+        note('noise', 6200, 700, 0.09, 0.5)
+        break
       case 'point':
         note('sine', 659, 659, 0.29, 0.11)
         note('sine', 988, 988, 0.42, 0.1, 0.09)

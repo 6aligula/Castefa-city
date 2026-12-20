@@ -64,6 +64,7 @@ fila. Cada fila dice cómo se comprueba:
 | F-PER-14 | Tres peinados cortos según la persona (flequillo, corto despuntado, peinado de lado) además de melenas; pantalón corto sin bulto en la entrepierna | visual, fila con `castefa.scene` |
 | F-PER-01 | WASD o flechas mueven al jugador relativo a la cámara; Mayús corre; Espacio salta | nav |
 | F-PER-02 | El cuerpo se inclina al acelerar y al girar, y flexiona las rodillas al aterrizar | visual |
+| F-BAT-01 | F o el botón «Bate»: saca un bate de béisbol y golpea a la persona más cercana (hasta 2,9 m, mejor si está delante); cae de espaldas, se levanta y vuelve a su camino. Solo sangra Darío. No hay bate en el coche ni en el partido | unit `bat.test.js`, nav `bate.jpg` |
 | F-COC-01 | E junto al coche: subir; W acelera (km/h > 8) | nav |
 | F-COC-02 | Espacio frena hasta parar; E baja del coche | nav |
 | F-COC-03 | La carrocería cabecea al frenar y se inclina en las curvas | visual |
@@ -82,8 +83,9 @@ fila. Cada fila dice cómo se comprueba:
 | ID | Funcionalidad | Comprobación |
 | --- | --- | --- |
 | F-DAR-01 | Darío, argentino flaco de cincuenta y pico con gorro de punto y camiseta amarilla de socorrista, espera junto a las pistas, viene cuando el jugador se acerca a pie, rodea las redes y se vuelve cuando se va | unit `dario.test.js`, nav `dario.jpg` |
-| F-DAR-02 | Habla en bocadillos: pide el balón, se felicita en tercera persona y protesta; con el sonido activado usa una voz local del dispositivo, de hombre si la hay (si no, más grave), y con pronunciación porteña cuando no es argentina (`accent`), sin peticiones externas | unit `dario.test.js`, nav |
+| F-DAR-02 | Habla en bocadillos: pide el balón, se felicita en tercera persona, presume de saque (con el gesto) y protesta; con el sonido activado usa una voz local del dispositivo, de hombre si la hay (si no, más grave), y con pronunciación porteña cuando no es argentina (`accent`), sin peticiones externas | unit `dario.test.js`, nav |
 | F-DAR-03 | Q o el botón «Pásasela a Darío»: devuelve dos de cada tres pases; el tercero lo falla y la culpa es del jugador | unit `dario.test.js`, nav `dario-pase.jpg` |
+| F-DAR-05 | Un batazo tumba a Darío, que es inmortal: insulta desde el suelo (donde también se le puede dar), se levanta y, con cada golpe, insulta más, calla menos, se tambalea y lleva más sangre de dibujos animados (`blood.js`; se quita con `BLOOD=false`) | unit `bat.test.js`, nav `bate.jpg` |
 | F-DAR-04 | Durante el partido comenta los puntos desde la banda | unit `dario.test.js`, visual `partido.jpg` |
 
 ## Rendimiento

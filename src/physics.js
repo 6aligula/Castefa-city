@@ -183,3 +183,17 @@ export function stepCar(s, input, dt, canPlace) {
   }
   return {impact, accel: dt > 0 ? (s.v - v0) / dt : 0, lateral: s.v * yawRate}
 }
+
+/** Fases de una caída, s: vuelo, tumbado y levantarse. */
+export const TUMBLE={flight:.5,lying:2.3,up:3}
+/**
+ * Caída de espaldas tras un golpe, sin estado: pose en el instante t.
+ * @param {number} t segundos desde el golpe
+ * @returns {{slide:number, lift:number, tilt:number, flying:boolean, done:boolean}}
+ *   slide 0..1 recorrido hacia atrás, lift altura en m y tilt giro sobre X en rad
+ */
+export function tumble(t){
+  const f=Math.min(1,Math.max(0,t/TUMBLE.flight)),u=Math.min(1,Math.max(0,(t-TUMBLE.lying)/(TUMBLE.up-TUMBLE.lying)))
+  const flat=f*f*(3-2*f)*(1-u*u*(3-2*u))
+  return {slide:1-(1-f)**2,lift:2.2*f*(1-f)+.13*flat,tilt:-Math.PI/2*flat,flying:f<1,done:t>=TUMBLE.up}
+}

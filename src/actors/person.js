@@ -171,9 +171,10 @@ export function createPerson(seed = 0, { swim = false, look = null } = {}) {
    * controlador del mundo; aquí solo se mueve el cuerpo.
    * @param {number} time reloj del juego, s
    * @param {number} speed velocidad horizontal, m/s
-   * @param {'idle'|'walk'|'run'|'jump'|'hit'|'serve'|'sit'|'cheer'} action
-   * @param {{accel?:number, turn?:number, landed?:number}} [body] aceleración
+   * @param {'idle'|'walk'|'run'|'jump'|'hit'|'serve'|'sit'|'cheer'|'bat'} action
+   * @param {{accel?:number, turn?:number, landed?:number, swing?:number, low?:boolean}} [body] aceleración
    *   longitudinal (m/s²), velocidad de giro (rad/s) e impacto al aterrizar (m/s)
+   *   y avance del golpe con el bate (0..1), bajo si el otro está en el suelo
    */
   actor.userData.animate = (time, speed = 0, action = 'idle', body = {}) => {
     const dt = lastTime === undefined ? 1/60 : max(0, min(time - lastTime, .1))
@@ -186,7 +187,7 @@ export function createPerson(seed = 0, { swim = false, look = null } = {}) {
     const v = abs(speed)
     const running = action === 'run' ? 1 : THREE.MathUtils.smoothstep(v, 2, 4.5)
     const air = action === 'jump', hit = action === 'hit', cheer = action === 'cheer', sit = action === 'sit'
-    const serve = action === 'serve'
+    const serve = action === 'serve', bat = action === 'bat'
     if (hit && lastAction !== 'hit') hitTime = time
     lastAction = action
     const strike = min(1, (time - hitTime) / .32)
@@ -197,7 +198,7 @@ export function createPerson(seed = 0, { swim = false, look = null } = {}) {
     phase = (phase + dt * min(2.24, max(.8, v * stance / length))) % 1
     const cycle = TAU * (phase + (.5 - stance) / 2)
     const swing = cos(cycle), breath = sin(time * 2.7 + seed * 23)
-    const idle = (1 - motion) * (hit || air || sit || cheer || serve ? 0 : 1)
+    const idle = (1 - motion) * (hit || air || sit || cheer || serve || bat ? 0 : 1)
     // En reposo una pierna soporta más peso y el hombro opuesto desciende.
     // Balanceo lento para que el apoyo cambie sin deslizar los pies.
     const shift = idle * sin(time*.66 + 1.2 + seed*3.1)
@@ -211,6 +212,13 @@ export function createPerson(seed = 0, { swim = false, look = null } = {}) {
     neck.rotation.set(-back.rotation.x * .8 + idle * (.03 * breath + .015),
       -back.rotation.y * .72 + idle * .14 * sin(time * 1.05 + seed), .025*shift)
 
+    if (bat) {
+      // Carga a la derecha, barrido rápido a la izquierda y vuelta.
+      const ease3 = THREE.MathUtils.smoothstep, w = body.swing || 0
+      back.rotation.y = -1.15 * ease3(w, 0, .3) + 2.3 * ease3(w, .34, .62) - 1.15 * ease3(w, .72, 1)
+      back.rotation.x += body.low ? .75 * ease3(w, .2, .5) * (1 - ease3(w, .75, 1)) : .1
+      neck.rotation.y = -back.rotation.y * .75
+    }
     for (const { s, thigh, knee, foot, arm, elbow, wrist } of limbs) {
       // La cinemática inversa del apoyo parte de la planta del pie.
       // Solo se despega el talón al recuperar la pierna de atrás.
@@ -262,6 +270,9 @@ export function createPerson(seed = 0, { swim = false, look = null } = {}) {
         reach = -2.48 + .27 * sin(time * 13 + s)
         spread = .54
         flex = -.44
+      } else if (bat) {
+        reach = -1.34
+        flex = -.34
       }
       const roll = sit ? s*.09 : Math.atan2(lateral,max(.2,dy))
       thigh.rotation.set(leg,0,roll-hips.rotation.z,'ZXY')
@@ -269,6 +280,7 @@ export function createPerson(seed = 0, { swim = false, look = null } = {}) {
       foot.rotation.set(ankle,s*(.04+idle*.107),-roll,'XZY')
       const turnArm = (serve||hit||air||cheer) ? 0 : -s*(idle*.21 + motion*.19)
       arm.rotation.set(reach,turnArm,s*spread,'ZXY')
+      if (bat) arm.rotation.set(reach, -s * (s < 0 ? .3 : .62), 0, 'YXZ') // las dos manos al mango
       elbow.rotation.set(flex, 0, serve ? -s*.15 : -s*(.052*idle+.075*motion))
       // Giro del pulgar hacia el balón y recogida de la mano al correr.
       wrist.rotation.set(sit ? .25 : hit ? .27*strike : -.058*motion,
@@ -278,7 +290,7 @@ export function createPerson(seed = 0, { swim = false, look = null } = {}) {
     // El desplazamiento vertical del salto lo controla el mundo.
     shadow.visible = !air && !(hit && actor.position.y > .18)
   }
-  Object.assign(actor.userData, { neck, back }) // para accesorios de la cabeza y el torso
+  Object.assign(actor.userData, { neck, back, hand: limbs.find(l => l.s === -1).wrist }) // para accesorios de la cabeza y el torso
   actor.userData.animate(0)
   return actor
 }

@@ -8,7 +8,7 @@ import {createPerson,createCar} from './actors.js'
 import {random,TAU,mix} from './shapes.js'
 import {walkZ,shore,duneZ,courts,dist,roadWidth,segmentDistance} from './geography.js'
 
-/** Añade paseantes y tráfico. Devuelve la actualización por fotograma. */
+/** Añade paseantes y tráfico. Devuelve la actualización por fotograma, con `people`: a quién alcanza el bate. */
 export function populate(scene,geo,solids){
   const crowd=[],teams=[],traffic=[],rng=random(112)
   let seed=5
@@ -83,7 +83,7 @@ export function populate(scene,geo,solids){
     traffic.push({car})
   }
   let lastX=Infinity,lastZ=Infinity
-  return (time,focus,active)=>{
+  const update=(time,focus,active)=>{
     for(const {g,x,z,walk,speed,start,sea} of crowd){
       g.visible=Math.abs(focus.x-x)<112&&Math.abs(focus.z-z)<95
       if(!g.visible)continue
@@ -146,4 +146,7 @@ export function populate(scene,geo,solids){
       car.userData.animate(time,4+i%4,0)
     })
   }
+  // Quienes están de pie o sentados; ni los que nadan ni los que duermen en la toalla.
+  update.people=[...crowd,...residents,...bathers.filter(b=>b.kind==='sit')].map(v=>v.g).concat(teams.flatMap(t=>t.players))
+  return update
 }
