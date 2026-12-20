@@ -6,13 +6,14 @@
  * se mueve la posición del actor en el mundo.
  */
 import * as THREE from 'three'
+import { cloth } from './surfaces.js'
 
 // All shapes use metres, +Z forward. Keep one vertex-coloured mesh per
 // character so clothes, face and accessories move together in a single draw.
 const TAU = Math.PI * 2
 const { sin, cos, abs, min, max } = Math
 const ink = 0x182233, white = 0xfff9e9, teal = 0x02b8b2, navy = 0x172d4a
-const fabric = new THREE.MeshLambertMaterial({ vertexColors: true })
+const fabric = cloth(new THREE.MeshLambertMaterial({ vertexColors: true }))
 const paint = new THREE.MeshPhongMaterial({ vertexColors: true, specular: 0x50545c, shininess: 42 })
 const glass = new THREE.MeshPhongMaterial({
   color: 0x8bcbd9, specular: 0xd7fbff, opacity: .31, transparent: true,

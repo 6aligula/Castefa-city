@@ -10,6 +10,7 @@
 import * as T from 'three'
 import {Batch,random,paint,label,TAU} from './shapes.js'
 import {walkZ,inside,roadWidth,segmentDistance} from './geography.js'
+import {asphalt,panot,stucco} from './surfaces.js'
 
 function facade(){
   const map=paint(768,512,(g,w,h)=>{
@@ -143,10 +144,15 @@ function strip(b,a,d,w,c,h,off=0){
   const pt=(A,B,u)=>[A+dx*(off+u),h,B+dz*(off+u)]
   b.face(c,pt(x,z,-w/2),pt(x,z,w/2),pt(X,Z,w/2),pt(X,Z,-w/2))
 }
-function road(b,r,solids){
+/**
+ * Calle de OSM: calzada (Batch `tar`), aceras de panot (`pave`) y marcas
+ * viales, farolas y árboles (`b`).
+ */
+function road(b,r,solids,tar,pave){
   const {p,type}=r,w=roadWidth(type),rng=random(r.id)
   const rail=type==='rail',drive=w>=4.5,roadway=drive||type==='service'
-  const color=rail?0xa29580:roadway?0x595c64:type==='cycleway'?0xb8775a:0xdfccb3
+  const color=rail?0xa29580:roadway?0x6b6d71:type==='cycleway'?0xb8775a:0xd9d2c4
+  const surface=rail||type==='cycleway'?b:roadway?tar:pave
   const y=rail?.044:roadway?.016:.002
   for(let k=1;k<p.length;k++){
     const a=p[k-1],d=p[k],x=d[0],z=d[1],dx=d[0]-a[0],dz=d[1]-a[1]
@@ -159,19 +165,19 @@ function road(b,r,solids){
       continue
     }
     if(drive){
-      strip(b,a,d,w+2.8,0xdad7ca,-.017)
+      strip(pave,a,d,w+2.8,0xcfccc4,-.017)
       for(const [cx,cz] of [a,d]){
         for(let j=0;j<10;j++){
           const edge=t=>[cx+(w/2+1.4)*Math.sin(t),-.017,cz+(w/2+1.4)*Math.cos(t)]
-          b.face(0xdad7ca,[cx,-.017,cz],edge(j*TAU/10),edge((j+1)*TAU/10))
+          pave.face(0xcfccc4,[cx,-.017,cz],edge(j*TAU/10),edge((j+1)*TAU/10))
         }
       }
     }
-    strip(b,a,d,w,color,y)
+    strip(surface,a,d,w,color,y)
     if(k<p.length-1||drive){
       for(let j=0;j<8;j++){
         const theta=j*TAU/8,edge=t=>[x+w*.5*Math.sin(t),y,z+w*.5*Math.cos(t)]
-        b.face(color,[x,y,z],edge(theta),edge(theta+TAU/8))
+        surface.face(color,[x,y,z],edge(theta),edge(theta+TAU/8))
       }
     }
     if(!drive||len<6)continue
@@ -216,7 +222,7 @@ function square(group,b){
  * @returns {(x:number,z:number)=>void} muestra u oculta bloques según el jugador
  */
 export function buildCity(scene,geo,levels,solids){
-  const size=95,cells=new Map(),mat=facade()
+  const size=95,cells=new Map(),mat=stucco(facade()),tarMat=asphalt(),paveMat=panot()
   const cellFor=(x,z)=>{
     const i=Math.floor(x/size),j=Math.floor(z/size),key=i*10000+j
     if(!cells.has(key))cells.set(key,{x:(i+.5)*size,z:(j+.5)*size,roads:[],buildings:[],land:[]})
@@ -294,7 +300,7 @@ export function buildCity(scene,geo,levels,solids){
   }
   sq.mesh(scene)
   function generate(cell){
-    const g=cell.group=new T.Group(),b=new Batch(),walls=new Batch(),ground=new Batch()
+    const g=cell.group=new T.Group(),b=new Batch(),walls=new Batch(),ground=new Batch(),tar=new Batch(),pave=new Batch()
     for(const o of cell.land){
       const rng=random(o.id)
       flat(ground,o.p,o.water?0x46afbf:0x9cc26b,-.033)
@@ -305,10 +311,12 @@ export function buildCity(scene,geo,levels,solids){
         if(inside(x,z,o.p)&&!solids.blocked(x,z,.4)&&!cell.roads.some(r=>r.p.some((d,k)=>k&&segmentDistance(x,z,r.p[k-1],d)<roadWidth(r.type)/2+.3)))tree(b,x,z,4+rng()*3.5,rng)
       }
     }
-    for(const o of cell.roads)road(ground,o,solids)
+    for(const o of cell.roads)road(ground,o,solids,tar,pave)
     for(const o of cell.buildings)building(b,walls,o)
     b.mesh(g)
     ground.mesh(g,undefined,true,true)
+    tar.mesh(g,tarMat,false,true)
+    pave.mesh(g,paveMat,false,true)
     walls.mesh(g,mat)
     scene.add(g)
   }

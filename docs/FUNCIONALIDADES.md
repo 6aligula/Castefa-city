@@ -22,6 +22,8 @@ fila. Cada fila dice cómo se comprueba:
 | F-MUN-05 | Paseo de losas grises, dunas con cercas de cuerda, lavanda y pasarelas de tablones | visual `playa.jpg`, `pendulo.jpg` |
 | F-MUN-06 | Redes con postes de madera y cinta roja en fila a lo largo de la orilla; torre de socorrista amarilla | visual `playa.jpg`, `voley.jpg` |
 | F-MUN-07 | La plaza de l’Església, Santa Maria, el Ayuntamiento y el castillo se ven y se nombran | nav (destinos 3 y 4) |
+| F-MUN-09 | Texturas procedurales sin imágenes: asfalto con árido, aceras de panot, estuco de fachadas, tejido y piel de los personajes (`surfaces.js`) | visual `coche.jpg`, `plaza.jpg` |
+| F-MUN-10 | Pinos piñoneros y árboles de calle con ramas; personajes y coches con sombreado suave | visual |
 | F-MUN-08 | El juego funciona sin conexión desde `Castefa-City.html`, sin peticiones externas | nav (modo sin conexión) |
 
 ## Física

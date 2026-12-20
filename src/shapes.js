@@ -6,6 +6,7 @@
  * para el decorado: una malla por bloque es mucho más rápida que miles.
  */
 import * as T from 'three'
+import {pattern} from './surfaces.js'
 
 export const TAU = 2 * Math.PI
 export const clamp = (x, a, b) => Math.max(a, Math.min(b, x))
@@ -24,25 +25,14 @@ grain(base)
 /**
  * Añade a un material un grano procedural en espacio del mundo: poros,
  * manchas y desgaste suaves, sin texturas. Evita el aspecto de plástico liso
- * del color por vértice. Amplitud total ~±7 %.
+ * del color por vértice. Amplitud total ~±7 % por unidad de `amount`.
  * @param {T.Material} material
  * @returns {T.Material} el mismo material
  */
 export function grain(material, amount = 1) {
-  material.onBeforeCompile = shader => {
-    shader.vertexShader = 'varying vec3 grainPos;\n' + shader.vertexShader.replace('#include <begin_vertex>',
-      '#include <begin_vertex>\ngrainPos = (modelMatrix * vec4(position, 1.)).xyz;')
-    shader.fragmentShader = `varying vec3 grainPos;
-float grainHash(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
-float grainNoise(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
-  return mix(mix(mix(grainHash(i),grainHash(i+vec3(1,0,0)),f.x),mix(grainHash(i+vec3(0,1,0)),grainHash(i+vec3(1,1,0)),f.x),f.y),
-             mix(mix(grainHash(i+vec3(0,0,1)),grainHash(i+vec3(1,0,1)),f.x),mix(grainHash(i+vec3(0,1,1)),grainHash(i+vec3(1,1,1)),f.x),f.y),f.z);}
-` + shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-      float g = (grainNoise(grainPos*9.)-.5)*.07 + (grainNoise(grainPos*1.3)-.5)*.06 + (grainNoise(grainPos*.17)-.5)*.05;
-      diffuseColor.rgb *= 1. + g*${amount.toFixed(2)};`)
-  }
-  material.customProgramCacheKey = () => 'grain' + amount
-  return material
+  return pattern(material, 'grain' + amount, `
+    float g = (sNoise(sPos*9.)-.5)*.07 + (sNoise(sPos*1.3)-.5)*.06 + (sNoise(sPos*.17)-.5)*.05;
+    diffuseColor.rgb *= 1. + g*${amount.toFixed(2)};`)
 }
 
 /** Agrupa decorado en una sola malla. La geometría de cada primitiva se reutiliza. */
