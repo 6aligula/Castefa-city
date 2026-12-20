@@ -22,3 +22,7 @@ Ramitas para el follaje (tex/), de ambientCG (https://ambientcg.com),
 licencia CC0 1.0. Color y opacidad unidos en un PNG con transparencia.
   leaves.png   LeafSet002 (ramitas de hoja pequeña)
   needles.png  LeafSet019 (ramas de conífera)
+
+Creado para este juego y cedido como CC0 1.0 (dominio público) a quien lo
+quiera reutilizar: textura de cabello procedural (src/actors/hair.js) y
+sombreado de piel con translucidez, poro y rasgos faciales (src/actors/skin.js).

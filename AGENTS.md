@@ -36,7 +36,7 @@ Capas, de abajo arriba. Una capa solo importa de las de debajo.
 | Atrezo | `props.js` | Piezas reutilizables que escriben en un `Batch` |
 | Lugares | `places/*.js`, `landmarks.js` | Un lugar real con nombre propio por archivo, con sus fuentes |
 | Escenarios | `coast.js`, `beach.js`, `city.js` (+ `cityprops.js`) | Disposición: dónde va cada cosa, troceada en bloques |
-| Actores | `actors.js` (fachada), `actors/mesh.js`, `actors/person.js`, `actors/car.js` | Personas y coches: geometría y animación, nunca posición |
+| Actores | `actors.js` (fachada), `actors/mesh.js`, `actors/person.js` (cuerpo, LOD), `actors/head.js` (cara), `actors/hair.js` (mechones), `actors/skin.js` (material piel/pelo/ojos/tela), `actors/car.js` | Personas y coches: geometría y animación, nunca posición |
 | Cielo y luz | `daylight.js`, `sky.js`, `post.js` | Hora y sol, cielo fotográfico con IBL, postprocesado (GTAO, bloom) |
 | Sistemas | `volley.js`, `life.js`, `tracks.js`, `wake.js`, `sound.js`, `radar.js`, `camera.js`, `input.js` | Cada uno expone `update` o `animate` |
 | Orquestación | `main.js` | Conecta sistemas, entrada e interfaz. Sin lógica nueva |
@@ -53,6 +53,9 @@ Convenciones:
   responsabilidades, como `beach.js` → `props.js` + `places/`.
 - **Rendimiento**: el decorado va en `Batch`, una malla por bloque de 100 m.
   Evita crear mallas sueltas por objeto. Usa el detalle `fine` solo cerca.
+- **Personas**: cada color de la malla de una persona necesita tipo de superficie
+  (`surfaceKinds` en `actors/head.js`): 0 tela, 1 piel, 2 pelo, 3 brillo. Las
+  piezas finas (dedos, mechones) van solo en el detalle cercano (`DETAIL_DISTANCE`).
 - **Transparencias**: los materiales con `alphaTest` o `transparent` quedan fuera
   de la oclusión ambiental (`post.js`); no hace falta marcarlos.
 - **Presupuesto de render**: menos de 1500 draw calls y 3 M de triángulos

@@ -7,7 +7,7 @@
  */
 import * as THREE from 'three'
 import { Shapes, TAU, sin, cos, abs, min, max, ink, white, teal, navy, fabric, paint, glass, shade, footShadow, carShadow } from './mesh.js'
-import { head, torso, skinTones, hairTones, outfits } from './person.js'
+import { head, torso, skinTones, hairTones, outfits, surfaceKinds, bodyMaterial } from './person.js'
 
 const chrome = 0xcad3d4, rubber = 0x18202b, leather = 0xc57743
 const carColors = [0xf04634, 0x1a838b, 0xf2eee3, 0x264f7b, 0xffae2b, 0x437066, 0x93bdcf, 0x762a41]
@@ -36,6 +36,7 @@ function makeWheel() {
 
 function makeDriver(id) {
   const g = new Shapes(), skin = skinTones[id % skinTones.length]
+  g.kindOf = surfaceKinds(skin, hairTones[id % hairTones.length])
   torso(g, id, skin, false, ...outfits[id % outfits.length])
   head(g, id, skin, hairTones[id % hairTones.length], id % 3 === 1)
   for (const s of [-1, 1]) {
@@ -179,7 +180,7 @@ export function createCar(seed = 0) {
   if (!driverCache.has(id)) driverCache.set(id, makeDriver(id))
   const body = new THREE.Mesh(bodyCache.get(tint), paint)
   const windows = new THREE.Mesh(windscreenGeometry ??= makeWindscreen(), glass)
-  const driver = new THREE.Mesh(driverCache.get(id), fabric)
+  const driver = new THREE.Mesh(driverCache.get(id), bodyMaterial)
   const wheels = new THREE.InstancedMesh(wheelGeometry ??= makeWheel(), paint, 4)
   for (const mesh of [body, driver, wheels]) mesh.castShadow = mesh.receiveShadow = true
   driver.visible = false

@@ -241,19 +241,22 @@ export function stucco(material) {
  * siga al cuerpo. Las telas llevan trama fina y arrugas; la piel solo una
  * variación suave (zonas de sol, rubor).
  * @param {T.Material} material material de color por vértice
+ * @param {string} [mask] GLSL: 1 donde hay tela. Por defecto, todo lo que no
+ *   tenga color de piel (mallas sin atributo `kind`)
+ * @param {string} [extra] GLSL añadido tras el patrón (actors/skin.js)
  */
-export function cloth(material) {
+export function cloth(material, mask = null, extra = '') {
   // Skin: warm (red clearly above blue) and red ≥ green. Fabrics get the
   // cotton jersey photo texture with its knit relief; skin keeps a soft
   // procedural variation.
-  const skin = 'step(.12, vc.r - vc.b) * step(vc.g, vc.r)'
+  mask ??= '1. - step(.12, vc.r - vc.b) * step(vc.g, vc.r)'
   return surface(material, 'cloth', {set: 'jersey', space: 'object', scale: 9, tint: 1, bump: .9, ao: .2,
-    mask: '1. - ' + skin, body: `
+    mask, body: `
     vec3 p = sPos;
     float folds = (sFbm(vec3(p.x * 11., p.y * 5., p.z * 11.)) - .5) * .3;
     float skinVar = (sNoise(p * 26.) - .5) * .08;
     diffuseColor.rgb *= 1. + mix(folds, skinVar, 1. - tMask);
-  `})
+  ` + extra})
 }
 
 /**

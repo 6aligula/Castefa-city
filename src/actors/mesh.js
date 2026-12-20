@@ -37,8 +37,18 @@ const color = c => {
  * curvas (brazos, cabeza, carrocería) quedan lisas y las aristas, vivas.
  */
 export class Shapes {
-  constructor(skinned = false, crease = 50) {
+  /**
+   * @param {boolean} [skinned] guarda el hueso de cada vértice (`joint`)
+   * @param {number} [crease] ángulo de pliegue en grados
+   * @param {number} [detail] 1 normal; 2 dobla lados y secciones de cada
+   *   loft (curvas interpoladas): para el detalle cercano de las personas
+   */
+  constructor(skinned = false, crease = 50, detail = 1) {
     this.crease = Math.cos(crease * Math.PI / 180)
+    this.detail = detail
+    /** Opcional: color → tipo de superficie (0 tela, 1 piel, 2 pelo, 3 brillo). */
+    this.kindOf = null
+    this.kinds = []
     this.faceNormals = []
     this.positions = []
     this.colors = []
@@ -63,6 +73,7 @@ export class Shapes {
     for (const p of points) {
       this.positions.push(p[0], p[1], p[2])
       this.colors.push(r, g, b)
+      if (this.kindOf) this.kinds.push(this.kindOf(tint))
       if (this.joints) this.joints.push(p[3] ?? this.joint, 0, 0, 0)
     }
     for (let i = 2; i < points.length; i++) this.indices.push(start, start + i - 1, start + i)
@@ -83,6 +94,18 @@ export class Shapes {
 
   // Horizontal oval cross sections, measured to the faces at front and back.
   loft(tint, rows, n = 8) {
+    const d = this.detail
+    if (d > 1 && n > 4 && rows.length > 1) {
+      // Refine: d× sides and d sections per interval. Colour callbacks still
+      // see the original ring and side indices.
+      const fine = refine(rows, d), m = n
+      n *= d
+      if (typeof tint === 'function') {
+        const t = tint
+        tint = (i, j) => t(fine.src[Math.max(0, i)], j < 0 ? j : ((Math.round((j + 1) / d - 1) % m) + m) % m)
+      }
+      rows = fine.rows
+    }
     this.join(tint, rows.map(([y, rx, rz, x = 0, z = 0, joint]) =>
       Array.from({ length: n }, (_, j) => {
         const a = (j + .5) * TAU / n
@@ -96,6 +119,7 @@ export class Shapes {
   }
 
   rod(tint, start, end, radius, sides = 6, radius2 = radius) {
+    if (this.detail > 1 && sides > 4) sides *= this.detail
     const a = new THREE.Vector3(...start), b = new THREE.Vector3(...end)
     const dir = b.clone().sub(a).normalize()
     const u = new THREE.Vector3(abs(dir.y) > .9 ? 1 : 0, abs(dir.y) > .9 ? 0 : 1, 0)
@@ -118,6 +142,7 @@ export class Shapes {
       for (let i = 0; i < weight.length; i += 4) weight[i] = 1
       geometry.setAttribute('skinWeight', new THREE.BufferAttribute(weight, 4))
     }
+    if (this.kindOf) geometry.setAttribute('kind', new THREE.Float32BufferAttribute(this.kinds, 1))
     geometry.setAttribute('normal', new THREE.Float32BufferAttribute(this.smoothNormals(), 3))
     return geometry
   }
@@ -148,6 +173,37 @@ export class Shapes {
     }
     return out
   }
+}
+
+/**
+ * Subdivide las secciones de un loft: radios con Catmull-Rom (con un
+ * sobrepaso limitado, para redondear sin abombar) y alturas y centros
+ * lineales. Devuelve las filas nuevas y, por intervalo, el intervalo original.
+ */
+function refine(rows, d) {
+  const out = [], src = []
+  const get = k => rows[Math.max(0, Math.min(rows.length - 1, k))]
+  for (let k = 0; k < rows.length - 1; k++) {
+    const a = rows[k], b = rows[k + 1], p = get(k - 1), q = get(k + 2)
+    for (let s = 0; s < d; s++) {
+      const t = s / d, row = []
+      for (let f = 0; f < 5; f++) {
+        const A = a[f] ?? 0, B = b[f] ?? 0
+        if (f === 1 || f === 2) {
+          const P = p[f] ?? 0, Q = q[f] ?? 0
+          const c = .5 * (2 * A + (B - P) * t + (2 * P - 5 * A + 4 * B - Q) * t * t + (3 * A - P - 3 * B + Q) * t ** 3)
+          const lo = Math.min(A, B), hi = Math.max(A, B)
+          row.push(Math.min(hi + .08 * hi, Math.max(lo - .04 * hi, c)))
+        } else row.push(A + (B - A) * t)
+      }
+      row.push(t < .5 ? a[5] : b[5])
+      out.push(row)
+      src.push(k)
+    }
+  }
+  out.push(rows.at(-1))
+  src.push(rows.length - 2)
+  return { rows: out, src }
 }
 
 function contact(rx, rz, exponent, alpha) {

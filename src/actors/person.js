@@ -6,7 +6,16 @@
  * posición en el mundo la pone el controlador; aquí solo se anima el cuerpo.
  */
 import * as THREE from 'three'
-import { Shapes, TAU, sin, cos, abs, min, max, ink, white, teal, navy, fabric, paint, glass, shade, footShadow, carShadow } from './mesh.js'
+import { Shapes, TAU, sin, cos, abs, min, max, ink, white, teal, navy, shade, footShadow } from './mesh.js'
+import { head, surfaceKinds } from './head.js'
+import { personMaterial } from './skin.js'
+import { hairCards, hairMaterial } from './hair.js'
+export { head, surfaceKinds }
+
+/** Material compartido de todas las personas (tela, piel, pelo y ojos). */
+export const bodyMaterial = personMaterial()
+/** Distancia (m) por debajo de la cual se usa la malla de detalle alto. */
+export const DETAIL_DISTANCE = 22
 
 const people = new Map()
 export const skinTones = [0xc98155, 0xd89562, 0x8a4c35, 0xeeaf7b, 0xac6848, 0x6b3b2b, 0xe9a579]
@@ -16,54 +25,6 @@ export const outfits = [
   [0x116c78, 0xffac41], [0x9d81df, 0x262843], [0xec8554, 0x2e5daf],
   [0x347bd6, 0xffce70], [0xe8edcd, 0x21736f], [0xff7282, 0x80324a]
 ]
-
-export function head(g, id, skin, hair, longHair) {
-  const shades = id % 4 === 2 || id % 7 === 5
-  const cap = id % 6 === 4
-  g.loft(skin, [
-    [1.53, .048, .052, 0, .051], [1.564, .078, .086, 0, .025],
-    [1.625, .095, .102, 0, .018], [1.712, .093, .099, 0, .011], [1.755, .066, .078]
-  ])
-  g.loft(skin, [[1.608, .017, .014, 0, .122], [1.654, .009, .008, 0, .113]], 5)
-  for (const s of [-1, 1]) {
-    g.box(skin, s * .097, 1.613, .008, .028, .05, .033)
-    if (shades) {
-      g.box(ink, s * .044, 1.644, .121, .08, .045, .013)
-      g.box(ink, s * .092, 1.653, .065, .012, .012, .108)
-    } else {
-      g.box(ink, s * .036, 1.638, .119, .014, .017, .01)
-      g.rod(hair, [s * .018, 1.656, .121], [s * .06, 1.661, .105], .005, 4)
-    }
-  }
-  if (shades) g.box(ink, 0, 1.65, .121, .023, .01, .013)
-  g.box(0x814333, 0, 1.58, .115, .044, .006, .006)
-  // Nape and crown with an asymmetric swept fringe.
-  g.loft(hair, [
-    [1.55, .068, .046, 0, -.047], [1.615, .103, .066, 0, -.045],
-    [1.685, .112, .094, 0, -.018], [1.747, .105, .11],
-    [1.787, .075, .084, -.009, .018], [1.797, .045, .04, -.019, .025]
-  ], 10)
-  if (cap) {
-    g.loft(white, [[1.686, .119, .124], [1.755, .121, .132], [1.811, .083, .096]], 10)
-    g.box(navy, 0, 1.691, .14, .18, .012, .123)
-  } else {
-    g.loft(hair, [
-      [1.666, .076, .042, -.017, .071], [1.71, .105, .071, 0, .058],
-      [1.79, .085, .065, -.013, .043], [1.818, .045, .045, -.045, .055]
-    ], 7)
-  }
-  if (longHair) {
-    for (const s of [-1, 1]) g.loft(hair, [
-      [1.482, .01, .016, s*.104, -.006], [1.596, .022, .044, s*.098, .011],
-      [1.702, .019, .064, s*.083, .022]
-    ], 6)
-    g.loft(hair, [
-      [1.386, .042, .039, -.015, -.15], [1.456, .068, .057, 0, -.158],
-      [1.581, .052, .048, 0, -.148], [1.684, .054, .052, 0, -.1]
-    ])
-    g.rod(0xeb5844, [0, 1.618, -.123], [0, 1.638, -.115], .06)
-  }
-}
 
 // swim: bare chest for broad builds, a one-piece swimsuit for slim ones.
 export function torso(g, id, skin, slim, shirt, shorts, swim = false) {
@@ -103,9 +64,10 @@ export function torso(g, id, skin, slim, shirt, shorts, swim = false) {
   }
 }
 
-function buildPerson(id, slim, armX, hipX, swim = false) {
-  const g = new Shapes(true)
+function buildPerson(id, slim, armX, hipX, swim = false, detail = 1) {
+  const g = new Shapes(true, 50, detail)
   const skin = skinTones[id % skinTones.length], hair = hairTones[(id * 3) % hairTones.length]
+  g.kindOf = surfaceKinds(skin, hair)
   const [shirt, shorts] = outfits[id % outfits.length]
   g.joint = 0
   g.loft(shorts, [[.822, hipX + .076, .116], [.903, hipX + .093, .128], [.988, .162, .108]])
@@ -144,21 +106,42 @@ function buildPerson(id, slim, armX, hipX, swim = false) {
     }
     g.joint = arm
     const r = slim ? .052 : .066
-    g.loft(i => (id % 5 === 2 && i >= 6) ? shirt : skin, [
+    // Close up, hand() replaces the two mitten rows at the bottom.
+    const cut = detail > 1 ? 2 : 0
+    g.loft(i => (id % 5 === 2 && i + cut >= 6) ? shirt : skin, [
       [.803, .024, .026, ax, .005, elbow], [.864, .033, .045, ax, .006, elbow],
       [.916, .029, .034, ax, 0, elbow], [1.058, r*.8, r*.83, ax, 0, elbow],
       [1.118, r*.76, r*.76, ax, 0, elbow], [1.166, r*.74, r*.74, ax],
       [1.289, r, r*1.04, ax], [1.392, r*1.12, r*1.18, ax],
       [1.446, r*.93, r*.95, ax], [1.466, r*.52, r*.62, ax - .012*s]
-    ])
+    ].slice(cut))
     g.joint = elbow
-    g.rod(skin, [ax, .89, .031], [ax - s*.018, .843, .047], .015)
+    if (detail > 1) hand(g, skin, ax, s)
+    else g.rod(skin, [ax, .89, .031], [ax - s*.018, .843, .047], .015)
     if (s === 1 && id % 3 === 0) {
       g.rod(ink, [ax, .922, 0], [ax, .952, 0], .04, 8)
       g.box(navy, ax + .036, .937, 0, .009, .039, .035)
     }
   }
   return g.finish()
+}
+
+/**
+ * Mano relajada colgando junto al muslo: palma, cuatro dedos algo doblados
+ * hacia dentro y el pulgar por delante. Solo en el detalle alto.
+ */
+function hand(g, skin, ax, s) {
+  // Palm: ~3 cm thick (x) and ~8.5 cm wide (z), thumb side forward.
+  g.loft(skin, [[.79, .011, .036, ax - s * .004, .005], [.808, .0135, .042, ax - s * .002, .005],
+    [.85, .015, .043, ax, .005], [.885, .017, .035, ax, .003], [.918, .028, .033, ax, 0]], 8)
+  for (const [k, z] of [[0, -.026], [1, -.009], [2, .008], [3, .024]]) {
+    const len = [.062, .07, .066, .052][k], r = [.0068, .0078, .0078, .0074][k]
+    const top = [ax - s * .003, .795, z], mid = [ax - s * .006, .795 - len * .55, z + .002]
+    g.rod(skin, top, mid, r, 5, r * .92)
+    g.rod(skin, mid, [ax - s * .012, .795 - len, z + .008], r * .92, 5, r * .75)
+  }
+  g.rod(skin, [ax - s * .004, .86, .03], [ax - s * .009, .826, .047], .0095, 5, .0085)
+  g.rod(skin, [ax - s * .009, .826, .047], [ax - s * .013, .8, .055], .0085, 5, .0068)
 }
 
 function makeRig(mesh, armX, hipX) {
@@ -195,11 +178,34 @@ export function createPerson(seed = 0, { swim = false } = {}) {
   const slim = id % 4 === 1 || id % 4 === 2
   const armX = slim ? .18 : .221, hipX = slim ? .104 : .098
   const key = id + (swim ? 's' : '')
-  if (!people.has(key)) people.set(key, buildPerson(id, slim, armX, hipX, swim))
+  if (!people.has(key)) people.set(key, [buildPerson(id, slim, armX, hipX, swim), buildPerson(id, slim, armX, hipX, swim, 2)])
+  const [far, near] = people.get(key)
+  const cap = id % 6 === 4
+  if (!cap && !people.has('hair' + id)) {
+    people.set('hair' + id, hairCards(id, hairTones[(id * 3) % hairTones.length], slim && id % 3 !== 2, 2))
+  }
   const actor = new THREE.Group()
-  const mesh = new THREE.SkinnedMesh(people.get(key), fabric)
+  const mesh = new THREE.SkinnedMesh(far, bodyMaterial)
+  // Level of detail: the camera pass picks the mesh for the next frame
+  // (shadow passes use orthographic cameras and are ignored).
+  const at = new THREE.Vector3()
+  mesh.onBeforeRender = (renderer, scene, camera) => {
+    if (!camera.isPerspectiveCamera) return
+    const close = camera.position.distanceTo(mesh.getWorldPosition(at)) < DETAIL_DISTANCE
+    mesh.geometry = close ? near : far
+    if (locks) locks.visible = close
+  }
   const shadow = new THREE.Mesh(footShadow, shade)
   const { hips, back, neck, limbs } = makeRig(mesh, armX, hipX)
+  // Hair strands share the body's skeleton; only drawn up close.
+  const locks = cap ? null : new THREE.SkinnedMesh(people.get('hair' + id), hairMaterial())
+  if (locks) {
+    locks.bind(mesh.skeleton, mesh.bindMatrix)
+    locks.visible = false
+    locks.castShadow = true
+    locks.frustumCulled = false
+    mesh.add(locks)
+  }
   if (id !== 0 && id !== 3) mesh.scale.setScalar((slim ? .9 : .96) + (id * 11 % 10) * .009)
   mesh.castShadow = mesh.receiveShadow = true
   actor.add(shadow, mesh)

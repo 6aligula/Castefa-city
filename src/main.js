@@ -361,7 +361,8 @@ async function start(){
     post.render()
   }
   // Lectura de estado para scripts/smoke.mjs (docs/FUNCIONALIDADES.md). Solo lectura.
-  window.castefa={state:()=>({
+  // camera: for test captures only (e.g. close-ups with a narrow fov).
+  window.castefa={camera,scene,state:()=>({
     mode,overlay,speed:pace,lift:walker.lift,grounded:walker.grounded,
     player:{x:player.position.x,y:player.position.y,z:player.position.z},
     car:{x:car.position.x,z:car.position.z,v:carState.v,yaw:carState.yaw},
