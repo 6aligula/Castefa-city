@@ -4,11 +4,15 @@
  *
  * AGENTE CODIFICADOR: lee AGENTS.md antes de tocar este archivo. Todo sale de
  * conjuntos de tamaño fijo: no se crean mallas por golpe. Con `BLOOD` a false
- * el juego queda igual, pero sin sangre.
+ * el juego queda igual, pero sin sangre y sin brazos sueltos.
+ *
+ * Brazos (F-DAR-06): `sever` le arranca uno; sale volando, rueda y se queda
+ * en la arena con su charco. Las dos copias se crean al principio, ocultas.
  */
 import * as T from 'three'
 import {GRAVITY} from './physics.js'
 import {random,TAU} from './shapes.js'
+import {armPiece,cutArm} from './actors/limb.js'
 
 /** Interruptor general. */
 export const BLOOD=true
@@ -36,11 +40,12 @@ function patch(rx,rz,y,height,arc,z=0){
 /**
  * @param {T.Scene} scene
  * @param {T.Group} person quien sangra
- * @returns {{hit:(yaw:number)=>void, puddle:(x:number,z:number)=>void, update:(dt:number)=>void, state:{level:number,stains:number}}}
+ * @returns {{hit:(yaw:number)=>void, sever:(yaw:number)=>number, puddle:(x:number,z:number)=>void,
+ *   update:(dt:number)=>void, state:{level:number,stains:number,lost:number}}}
  */
 export function createBlood(scene,person){
-  const state={level:0,stains:0},rng=random(77)
-  if(!BLOOD)return {hit(){},puddle(){},update(){},state}
+  const state={level:0,stains:0,lost:0},rng=random(77)
+  if(!BLOOD)return {hit(){},sever:()=>0,puddle(){},update(){},state}
   const m=new T.Matrix4(),q=new T.Quaternion(),v=new T.Vector3(),s=new T.Vector3(),up=new T.Vector3(0,1,0)
   const pool=(geo,n,material)=>{
     const mesh=new T.InstancedMesh(geo,material,n)
@@ -64,6 +69,14 @@ export function createBlood(scene,person){
     {...patch(.196,.151,.25,.46,2.3,-.004),on:'back'}
   ]
   for(const k of marks)person.userData[k.on].add(k.mesh)
+  // Primero el izquierdo, luego el derecho. Vuelan con giro y se quedan en la arena.
+  const arms=[-1,1].map(side=>{
+    const mesh=armPiece(person,side)
+    mesh.visible=false
+    scene.add(mesh)
+    return {side,mesh,on:false,v:new T.Vector3(),spin:new T.Vector3(),bounced:false}
+  })
+  const lying=new T.Quaternion(),turn=new T.Euler()
 
   function stain(x,z,r){
     m.compose(v.set(x,.021+.0004*(nextStain%STAINS),z),q.setFromAxisAngle(up,rng()*TAU),s.set(r,1,r*(.7+rng()*.3)))
@@ -82,6 +95,30 @@ export function createBlood(scene,person){
     }
     g.lineCap='round';g.lineWidth=r*.42
     g.beginPath();g.moveTo(x,y);g.lineTo(x+(rng()-.5)*r*.5,y+r*(1.6+rng()*2.2));g.stroke()
+  }
+  /** Vuelo del brazo: cae, rebota una vez, se tumba y deja su charco. */
+  function fly(arm,dt){
+    const {mesh,v,spin}=arm
+    v.y-=GRAVITY*dt
+    mesh.position.addScaledVector(v,dt)
+    if(mesh.position.y>.07){
+      mesh.rotateX(spin.x*dt);mesh.rotateY(spin.y*dt);mesh.rotateZ(spin.z*dt)
+      return
+    }
+    mesh.position.y=.07
+    if(!arm.bounced&&v.y<-2){
+      arm.bounced=true
+      v.set(v.x*.45,-v.y*.32,v.z*.45)
+      spin.multiplyScalar(.4)
+      stain(mesh.position.x,mesh.position.z,.12)
+      return
+    }
+    // En la arena: tumbado de lado, en la dirección que llevaba.
+    lying.setFromEuler(turn.set(Math.PI/2,Math.atan2(v.x,v.z)||rng()*TAU,0,'YXZ'))
+    mesh.quaternion.copy(lying)
+    mesh.position.y=.06
+    arm.on=false
+    stain(mesh.position.x-Math.sin(turn.y)*.05,mesh.position.z-Math.cos(turn.y)*.05,.2)
   }
   return {
     state,
@@ -104,9 +141,36 @@ export function createBlood(scene,person){
         mesh.visible=true
       }
     },
+    /**
+     * Le arranca un brazo, que sale volando hacia yaw con un chorro de sangre.
+     * @returns {number} el brazo arrancado (-1 izquierdo, 1 derecho), 0 si ya no le quedan
+     */
+    sever(yaw){
+      const arm=arms[state.lost]
+      if(!arm)return 0
+      state.lost++
+      person.updateMatrixWorld(true)
+      const bone=person.userData.limbs.find(l=>l.s===arm.side).arm
+      bone.getWorldPosition(arm.mesh.position)
+      bone.getWorldQuaternion(arm.mesh.quaternion)
+      cutArm(person,arm.side)
+      const a=yaw+arm.side*.5+(rng()-.5)*.6,f=2.2+rng()*1.6
+      arm.v.set(Math.sin(a)*f,3.2+rng()*1.8,Math.cos(a)*f)
+      arm.spin.set((rng()-.5)*16,(rng()-.5)*10,(rng()-.5)*16)
+      arm.on=true;arm.bounced=false;arm.mesh.visible=true
+      for(let i=0;i<14;i++){
+        const d=flying[next++%DROPS],b=a+(rng()-.5)*1.4,g=1+rng()*2.4
+        d.on=true;d.r=.014+rng()*.02
+        d.p.copy(arm.mesh.position)
+        d.v.set(Math.sin(b)*g,1.5+rng()*2.5,Math.cos(b)*g)
+      }
+      drops.visible=true
+      return arm.side
+    },
     /** Charco donde queda tumbado. */
     puddle(x,z){stain(x,z,.16+Math.min(state.level,SOAKED)*.035)},
     update(dt){
+      for(const arm of arms)if(arm.on)fly(arm,dt)
       if(!drops.visible)return
       let any=false
       flying.forEach((d,i)=>{

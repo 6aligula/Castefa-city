@@ -424,5 +424,29 @@
   "cat": "adios",
   "text": "Andá, andá. La cancha es de Darío.",
   "tts": "[dismissive, bored] Andá, andá. La cancha es de Darío. [scoffs]"
+ },
+ {
+  "file": "dario_brazo_1",
+  "cat": "brazo",
+  "text": "¡Me arrancaste el brazo, pelotudo! Con uno te gano igual.",
+  "tts": "[mocking, arrogant] ¡Me arrancaste el brazo, pelotudo! Con uno te gano igual. [laughs]"
+ },
+ {
+  "file": "dario_brazo_2",
+  "cat": "brazo",
+  "text": "Es solo un brazo, che. Darío juega con la cabeza.",
+  "tts": "[mocking, arrogant] Es solo un brazo, che. Darío juega con la cabeza. [laughs]"
+ },
+ {
+  "file": "dario_brazo_3",
+  "cat": "brazo",
+  "text": "¡Uy, se me cayó el brazo! Igual soy el mejor de la playa.",
+  "tts": "[mocking, arrogant] ¡Uy, se me cayó el brazo! Igual soy el mejor de la playa. [laughs]"
+ },
+ {
+  "file": "dario_brazo_4",
+  "cat": "brazo",
+  "text": "¿Y ahora quién me pasa la pelota, muerto de hambre?",
+  "tts": "[mocking, arrogant] ¿Y ahora quién me pasa la pelota, muerto de hambre? [laughs]"
  }
 ]

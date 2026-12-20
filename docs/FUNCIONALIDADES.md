@@ -87,6 +87,7 @@ fila. Cada fila dice cómo se comprueba:
 | F-DAR-03 | Q o el botón «Pásasela a Darío»: devuelve dos de cada tres pases; el tercero lo falla y la culpa es del jugador | unit `dario.test.js`, nav `dario-pase.jpg` |
 | F-DAR-05 | Un batazo tumba a Darío, que es inmortal: insulta desde el suelo (donde también se le puede dar), se levanta y, con cada golpe, insulta más, calla menos, se tambalea y lleva más sangre de dibujos animados (`blood.js`; se quita con `BLOOD=false`) | unit `bat.test.js`, nav `bate.jpg` |
 | F-DAR-06 | Con el sonido activado, cada frase suena con su audio grabado (voz arrogante de ElevenLabs, `public/media/voces/dario/`, incrustado en la demo); si un audio no carga, la voz local del dispositivo | unit `dario.test.js`, nav (`clip` del estado se sirve) |
+| F-DAR-06 | Del cuarto batazo en adelante, Darío pierde un brazo (primero el izquierdo, luego el derecho): sale volando con un chorro de sangre, rebota y se queda en la arena con su charco; en el hombro queda un muñón y protesta con frases propias (`brazo`). Sigue siendo inmortal. Va con `BLOOD` | unit `bat.test.js`, nav `dario-brazo.jpg` |
 | F-DAR-04 | Durante el partido comenta los puntos desde la banda | unit `dario.test.js`, visual `partido.jpg` |
 
 ## Rendimiento

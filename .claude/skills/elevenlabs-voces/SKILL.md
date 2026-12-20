@@ -26,7 +26,7 @@ python3 .claude/skills/elevenlabs-voces/generar.py <voice_id> <nombre_archivo> "
 - Tags por categoría (inicio … final):
   espera `[bored, smug]`…`[scoffs]` · saludo `[smug, condescending]`…`[mischievously]` · pide `[impatient, arrogant]` ·
   ego `[smug, self-satisfied]`…`[laughs]` · saque `[smug, showing off]`…`[laughs]` · insulto `[contemptuous, condescending]`…`[scoffs]` ·
-  golpe `[mocking, arrogant]`…`[laughs]` · buena `[smug, showing off]` · mala `[annoyed, condescending]`…`[sighs]` ·
+  golpe `[mocking, arrogant]`…`[laughs]` · brazo `[mocking, arrogant]`…`[laughs]` · buena `[smug, showing off]` · mala `[annoyed, condescending]`…`[sighs]` ·
   partido `[slow, patronizing]` · punto `[smug, self-satisfied]` · fallo `[dismissive, contemptuous]`…`[sighs]` ·
   ganado `[smug, patronizing]`…`[laughs]` · perdido `[dismissive, arrogant]`…`[scoffs]` · adios `[dismissive, bored]`…`[scoffs]`
 - Si cambia o se añade una frase en `dario.js`, regenera ese audio con los tags de su categoría y actualiza `frases.json`.

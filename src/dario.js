@@ -28,6 +28,7 @@ export const PHRASES={
     'Darío con una mano y un mate te gana, gil.','Vos jugás al vóley. Darío ES el vóley, nabo.','Con Darío soñás. Con vos, pesadillas, che.','Maradona del vóley me dicen. A vos, nada.'],
   golpe:['¡Vos pegás como una nena!','¿Eso es un golpe? ¡Así rematás, muerto!','¡Ni con un bate le pegás bien, pelotudo!','¡Pegás como sacás: para el orto!','¡La concha de la lora! ¡Y sigo siendo mejor!',
     'Darío sangra, pero no pierde, forro.','¡Dale, otra! Mi vieja pega más fuerte, gil.','¿Eso fue un batazo o una caricia, bombón?','¡Mi sobrina de cinco pega más fuerte, che!','¡Uy, qué miedo! Me despeinaste el gorro, nena.'],
+  brazo:['¡Me arrancaste el brazo, pelotudo! Con uno te gano igual.','Es solo un brazo, che. Darío juega con la cabeza.','¡Uy, se me cayó el brazo! Igual soy el mejor de la playa.','¿Y ahora quién me pasa la pelota, muerto de hambre?'],
   buena:['¡Bien, Darío! ¡Qué toque, papá!','¿Viste eso, pibe? Eso es Darío.','¡Golazo de Darío! Bueno, de vóley.','¡Bien, Darío! Dale, otra. ¡Pasámela!'],
   mala:['¿Eso es un pase, che? ¡Muerto de hambre!','¡Me la tiraste a los pies, muerto de hambre!','Darío llegó. La que no llegó fue la pelota.'],
   partido:['Jugá tranquilo, pibe, que Darío te dirige.','Mirá y aprendé. Bueno, jugá, que Darío mira.'],
@@ -48,6 +49,8 @@ export const clipFor=(topic,i)=>`voces/dario/dario_${topic}_${i+1}.mp3`
 const CHAT=['pide','ego','insulto','saque','ego','insulto','pide','saque','insulto','ego']
 /** Con cada batazo insulta más y calla menos, hasta este nivel. */
 const RAGE=8
+/** Batazos que aguanta entero: con cada uno de más pierde un brazo (blood.js › sever), hasta quedarse sin ninguno. */
+export const MAIMS=3
 /** Distancias a la pista más cercana, m: cuándo viene y cuándo se da por vencido. */
 export const COMES=20, GIVES_UP=29
 const HOME={x:-15,z:31.8}
@@ -116,9 +119,9 @@ export function createDario(scene,solids){
   at.set(HOME.x,.012,HOME.z)
   person.rotation.y=1.2
   scene.add(person,ball)
-  const state={mode:'espera',phrase:'',clip:'',topic:'',said:0,left:0,canPass:false,throwing:0,passes:0,hits:0,rage:0,down:false}
+  const state={mode:'espera',phrase:'',clip:'',topic:'',said:0,left:0,canPass:false,throwing:0,passes:0,hits:0,rage:0,down:false,lost:0}
   const last={},goal=new T.Vector3(HOME.x,0,HOME.z)
-  let wait=4,chat=0,cheer=0,hit=0,toss=null,fall=null,playing=false,score=0,opponent=0
+  let wait=4,chat=0,cheer=0,hit=0,toss=null,fall=null,playing=false,score=0,opponent=0,regroup=false
 
   function say(topic){
     const list=PHRASES[topic]
@@ -173,7 +176,8 @@ export function createDario(scene,solids){
   }
   /**
    * Batazo: cae de espaldas, protesta desde el suelo y se levanta más enfadado.
-   * En el suelo también se le puede dar. Es inmortal: siempre vuelve a levantarse.
+   * En el suelo también se le puede dar. Es inmortal: siempre vuelve a levantarse,
+   * aunque a partir del cuarto batazo vaya perdiendo los brazos.
    */
   function strike(from){
     const lying=fall&&fall.t>TUMBLE.flight+.1&&fall.t<TUMBLE.lying
@@ -182,9 +186,12 @@ export function createDario(scene,solids){
     blood.hit(a)
     state.hits++
     state.rage=Math.min(RAGE,state.rage+1)
+    const maimed=state.hits>MAIMS&&blood.sever(a)!==0
+    state.lost=blood.state.lost
     if(lying){
       fall.t=TUMBLE.flight
       fall.said=false
+      fall.maimed=maimed
       fall.jolt=1
       puddle()
       return true
@@ -193,7 +200,7 @@ export function createDario(scene,solids){
     let far=1.9
     while(far>0&&solids.blocked(at.x+Math.sin(a)*far,at.z+Math.cos(a)*far,.3))far-=.3
     far=Math.max(0,far)
-    fall={t:0,yaw:a+Math.PI,from:start,rest:new T.Vector3(start.x+Math.sin(a)*far,start.y,start.z+Math.cos(a)*far),said:false,jolt:0,wet:false}
+    fall={t:0,yaw:a+Math.PI,from:start,rest:new T.Vector3(start.x+Math.sin(a)*far,start.y,start.z+Math.cos(a)*far),said:false,jolt:0,wet:false,maimed}
     state.down=true
     state.canPass=false
     state.left=0
@@ -208,11 +215,12 @@ export function createDario(scene,solids){
     fall=null
     state.down=false
     goal.set(at.x,0,at.z)
+    regroup=true // vuelve a plantarse delante, al alcance del bate
   }
   function tumbling(dt,time){
     fall.t+=dt
     const pose=tumble(fall.t)
-    if(!fall.said&&fall.t>.85){fall.said=true;say('golpe')}
+    if(!fall.said&&fall.t>.85){fall.said=true;say(fall.maimed?'brazo':'golpe')}
     if(pose.done){
       stand()
       if(state.mode==='espera'||state.mode==='vuelve')state.mode='viene' // viene a pedir explicaciones
@@ -297,7 +305,8 @@ export function createDario(scene,solids){
       if(state.mode==='viene'||state.mode==='charla'){
         // Se planta delante y a un lado, donde la cámara siempre lo ve.
         const x=player.x+Math.sin(yaw)*2-Math.cos(yaw)*1.05,z=player.z+Math.cos(yaw)*2+Math.sin(yaw)*1.05
-        if(state.mode==='viene'||Math.hypot(goal.x-x,goal.z-z)>1.1)goal.set(x,0,z)
+        if(state.mode==='viene'||regroup||Math.hypot(goal.x-x,goal.z-z)>1.1)goal.set(x,0,z)
+        regroup=false
         speed=go(dt,clamp(away*1.1,2.2,6.6))
         if(state.mode==='viene'&&away<3.4){state.mode='charla';say('saludo')}
         else if(state.mode==='charla'&&wait<=0&&!toss)say(rng()<.7*state.rage/(state.rage+2)?(rng()<.5?'golpe':'insulto'):CHAT[chat++%CHAT.length])

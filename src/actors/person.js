@@ -290,7 +290,9 @@ export function createPerson(seed = 0, { swim = false, look = null } = {}) {
     // El desplazamiento vertical del salto lo controla el mundo.
     shadow.visible = !air && !(hit && actor.position.y > .18)
   }
-  Object.assign(actor.userData, { neck, back, hand: limbs.find(l => l.s === -1).wrist }) // para accesorios de la cabeza y el torso
+  // neck y back, para accesorios de la cabeza y el torso; hand, para el bate;
+  // limbs, body y lods, para separar un brazo (actors/limb.js).
+  Object.assign(actor.userData, { neck, back, hand: limbs.find(l => l.s === -1).wrist, limbs, body: mesh, lods: [far, near] })
   actor.userData.animate(0)
   return actor
 }

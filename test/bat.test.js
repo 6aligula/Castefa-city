@@ -2,7 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import {createBat,REACH} from '../src/bat.js'
-import {createDario} from '../src/dario.js'
+import {createDario,MAIMS} from '../src/dario.js'
 import {createPerson} from '../src/actors.js'
 import {tumble,TUMBLE} from '../src/physics.js'
 import {Solids,courts,dist} from '../src/geography.js'
@@ -88,13 +88,13 @@ test('Darío cae, protesta desde el suelo y con cada batazo insulta más',()=>{
       assert.equal(dario.strike(player),false,'ya está en el suelo')
       assert.equal(dario.pass(),false)
       run(1.5)
-      assert.ok(dario.state.down&&dario.person.rotation.x<-1.5);assert.equal(heard[0],'golpe')
+      assert.ok(dario.state.down&&dario.person.rotation.x<-1.5);assert.equal(heard[0],i>=MAIMS&&i<MAIMS+2?'brazo':'golpe')
       run(3)
       assert.equal(dario.state.down,false);assert.equal(dario.person.rotation.x,0)
     }
     heard.length=0;run(120)
     assert.equal(dario.state.mode,'charla')
-    return heard.filter(t=>t==='insulto'||t==='golpe').length
+    return heard.filter(t=>t==='insulto'||t==='golpe'||t==='brazo').length
   }
   const calm=insults(0),angry=insults(1),furious=insults(8)
   assert.ok(calm<angry&&angry<furious,[calm,angry,furious].join(' < '))
@@ -119,4 +119,34 @@ test('Darío es inmortal: cincuenta batazos, también en el suelo, y sigue habla
   assert.equal(dario.state.down,false);assert.equal(dario.state.mode,'charla')
   const said=dario.state.said;run(20)
   assert.ok(dario.state.said>said+3)
+})
+
+test('Del cuarto batazo en adelante, Darío pierde un brazo, que vuela y se queda en la arena',()=>{
+  const scene=new T.Scene(),dario=createDario(scene,new Solids()),player=new T.Vector3(-8,0,26)
+  const match={active:false,score:0,opponent:0,finished:false}
+  let time=0
+  const run=s=>{for(let t=0;t<s;t+=1/30)dario.update(1/30,{time:time+=1/30,player,yaw:0,driving:false,match,court:courts[0]})}
+  const {limbs}=dario.person.userData,arm=s=>limbs.find(l=>l.s===s).arm.scale.x
+  const pieces=scene.children.filter(m=>m.isMesh&&m.geometry.attributes.kind&&!m.isSkinnedMesh)
+  assert.equal(pieces.length,2,'los dos brazos sueltos ya existen, ocultos')
+  assert.ok(pieces.every(m=>!m.visible&&m.geometry.index.count>300),'cada brazo tiene su malla')
+  run(8)
+  const meshes=scene.children.length
+  const hit=()=>{while(!dario.strike(player))run(.1);run(4.5)}
+  for(let i=0;i<MAIMS;i++)hit()
+  assert.equal(dario.state.lost,0,'tres batazos los aguanta entero')
+  assert.equal(arm(-1),1)
+  hit()
+  assert.equal(dario.state.lost,1);assert.ok(arm(-1)<.01);assert.equal(arm(1),1)
+  const [left]=pieces
+  assert.ok(left.visible&&left.position.y<.1,'el brazo acaba en la arena')
+  assert.ok(Math.hypot(left.position.x-dario.person.position.x,left.position.z-dario.person.position.z)<12)
+  const rest=left.position.clone()
+  run(5);assert.ok(left.position.equals(rest),'y ahí se queda')
+  hit()
+  assert.equal(dario.state.lost,2);assert.ok(arm(1)<.01)
+  for(let i=0;i<4;i++)hit()
+  assert.equal(dario.state.lost,2,'sin brazos no pierde nada más')
+  assert.equal(scene.children.length,meshes,'no se crean mallas por golpe')
+  assert.equal(dario.state.down,false);assert.equal(dario.state.mode,'charla')
 })
