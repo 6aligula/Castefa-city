@@ -106,7 +106,7 @@ async function start(){
   const bat=createBat(player,{people:life.people,solids,sound:sound.play,special:dario})
   // ?hora=19:45 empieza la tarde a esa hora (17:30-20:00): útil para probar la luz.
   const hour=/^(\d{1,2}):(\d{2})$/.exec(new URLSearchParams(location.search).get('hora')||'')
-  let time=hour?clamp((hour[1]*60+ +hour[2]-1050)*11,0,1649):0,mode='walk',overlay='',hidden=false,soundOn=false,noticeTimer
+  let time=hour?clamp((hour[1]*60+ +hour[2]-1050)*11,0,1649):0,mode='walk',overlay='',hidden=false,soundOn=true,noticeTimer
   const walker=createWalker(player.position),carState=createCarState(car.position,parkCar.yaw)
   const view=createFollowCamera(camera,solids)
   let yaw=0,pitch=.19,zoom=1,lookTimeout=0,lastEvent=0,landed=0
@@ -199,13 +199,23 @@ async function start(){
   function pass(){if(!overlay&&dario.pass())sound.play('hit')}
   function hitBat(tool='bat'){if(!overlay&&mode==='walk')bat.swing(tool)}
   function toggleMap(){if(!game.active)showOverlay(overlay==='map'?'':'map')}
-  function toggleAudio(){
-    soundOn=!soundOn
+  function setAudio(on){
+    soundOn=on
     sound.enable(soundOn)
     speech.enable(soundOn)
     $('audio').querySelector('use').setAttribute('href',soundOn?'#sound':'#mute')
     $('audio').setAttribute('aria-label',soundOn?'Silenciar':'Activar sonido')
   }
+  function toggleAudio(){setAudio(!soundOn)}
+  // El sonido está activado por defecto, pero el navegador no deja sonar nada
+  // hasta el primer gesto: se arranca con el primer toque, clic o tecla.
+  $('audio').querySelector('use').setAttribute('href','#sound')
+  $('audio').setAttribute('aria-label','Silenciar')
+  const unlock=()=>{
+    for(const t of ['pointerdown','keydown','touchend'])removeEventListener(t,unlock,true)
+    if(soundOn)setAudio(true)
+  }
+  for(const t of ['pointerdown','keydown','touchend'])addEventListener(t,unlock,true)
   function photo(){
     if(game.active)return
     hidden=!hidden;showOverlay('')

@@ -108,5 +108,5 @@ fila. Cada fila dice cómo se comprueba:
 | F-HUD-03 | H oculta y recupera la interfaz | nav |
 | F-HUD-05 | `?hora=HH:MM` en la URL empieza la tarde a esa hora (17:30-20:00) | nav |
 | F-HUD-04 | Esc abre la pausa; «Volver a la playa» devuelve al inicio | nav |
-| F-AUD-01 | El sonido empieza desactivado y V o el botón lo activan | nav |
+| F-AUD-01 | El sonido empieza activado (suena desde el primer toque, clic o tecla, que el navegador exige) y V o el botón lo silencian o reactivan | nav |
 | F-TAC-01 | En móvil: joystick, botón de acción y orientación horizontal | nav `--mobile` |
