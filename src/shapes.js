@@ -6,7 +6,7 @@
  * para el decorado: una malla por bloque es mucho más rápida que miles.
  */
 import * as T from 'three'
-import {pattern} from './surfaces.js'
+import {pattern, autoSurface} from './surfaces.js'
 
 export const TAU = 2 * Math.PI
 export const clamp = (x, a, b) => Math.max(a, Math.min(b, x))
@@ -19,8 +19,9 @@ const cube = new T.BoxGeometry()
 const shapes = new Map()
 const color = new T.Color(), mat = new T.Matrix4(), e = new T.Euler(), q = new T.Quaternion(), p = new T.Vector3(), s = new T.Vector3()
 const normal = new T.Matrix3(), v = new T.Vector3()
-const base = new T.MeshLambertMaterial({vertexColors:true, side:T.DoubleSide})
-grain(base)
+const base = autoSurface(new T.MeshStandardMaterial({vertexColors:true, side:T.DoubleSide, roughness:.88, metalness:0}), `
+    float g = (sNoise(sPos*9.)-.5)*.05 + (sNoise(sPos*1.3)-.5)*.05 + (sNoise(sPos*.17)-.5)*.05;
+    diffuseColor.rgb *= 1. + g;`)
 
 /**
  * Añade a un material un grano procedural en espacio del mundo: poros,

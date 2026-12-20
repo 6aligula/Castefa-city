@@ -37,6 +37,8 @@ import {createWalker,resetWalker,stepWalker,createCarState,stepCar,SURFACES} fro
 import {createFollowCamera} from './camera.js'
 import {createWake} from './wake.js'
 import {createInput} from './input.js'
+import {loadMedia} from './media.js'
+import {useMedia} from './surfaces.js'
 
 const $=s=>document.getElementById(s)
 const lerpAngle=(x,y,k)=>x+Math.atan2(Math.sin(y-x),Math.cos(y-x))*k
@@ -51,7 +53,9 @@ const getData=async file=>{
 const setText=(el,value)=>{if(el.textContent!==String(value))el.textContent=value}
 
 async function start(){
-  const [data,levels]=await Promise.all([getData('castelldefels'),getData('levels'),document.fonts.load('800 64px Barlow')])
+  const [data,levels,media]=await Promise.all([getData('castelldefels'),getData('levels'),loadMedia(),document.fonts.load('800 64px Barlow')])
+  // Photo textures must be registered before any material is built.
+  useMedia(media)
   const geo=parseGeo(data),solids=new Solids()
   const scene=new T.Scene(), camera=new T.PerspectiveCamera(54,1,.12,2100)
   const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})
@@ -71,7 +75,7 @@ async function start(){
   window.addEventListener('resize',resize)
   resize()
 
-  const coast=createCoast(scene,renderer)
+  const coast=createCoast(scene,renderer,media.sky)
   const beach=buildBeach(scene,solids)
   const city=buildCity(scene,geo,levels,solids)
   addLandmarks(scene,solids)

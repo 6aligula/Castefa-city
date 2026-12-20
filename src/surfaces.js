@@ -1,15 +1,23 @@
 /**
- * Materiales de superficie con texturas procedurales (sin imágenes): asfalto,
- * aceras de panot, estuco de fachadas y tejido de la ropa.
+ * Materiales de superficie PBR: textura fotográfica (Poly Haven, CC0) en
+ * proyección triplanar + detalle procedural encima. Asfalto, panot, estuco,
+ * césped, arena, madera y tejido de la ropa.
  *
- * AGENTE CODIFICADOR: lee AGENTS.md antes de tocar este archivo. Todo se
- * calcula en el shader a partir de la posición, así que no hay descargas ni
- * costuras. Los patrones se desvanecen con la distancia (fwidth) para evitar
- * moiré. Referencias: el panot de 20 × 20 cm de las aceras del área de
- * Barcelona (también en Castelldefels) y el asfalto gris claro de sus calles
- * (Street View, 2026).
+ * AGENTE CODIFICADOR: lee AGENTS.md antes de tocar este archivo.
+ * - La geometría del decorado no tiene UV: las texturas se proyectan desde la
+ *   posición en el mundo (triplanar), así que no hay costuras ni hay que
+ *   desplegar nada. `scale` = repeticiones por metro.
+ * - Llama a useMedia() con el resultado de media.js › loadMedia() ANTES de
+ *   construir el mundo. Sin recursos (pruebas), quedan solo los patrones.
+ * - Los patrones se desvanecen con la distancia (fwidth) para evitar moiré.
+ * - Referencias: panot de 20 × 20 cm de las aceras del área de Barcelona y
+ *   asfalto gris claro de Castelldefels (Street View, 2026).
  */
 import * as T from 'three'
+
+let media = null
+/** Registra las texturas cargadas por media.js para los materiales que se creen después. */
+export function useMedia(loaded) { media = loaded }
 
 /** Ruido de valor 3D y fbm compartidos por todos los shaders de este módulo. */
 export const NOISE_GLSL = `
@@ -20,41 +28,169 @@ float sNoise(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
 float sFbm(vec3 p){return sNoise(p)*.5+sNoise(p*2.03)*.25+sNoise(p*4.11)*.125+sNoise(p*8.07)*.0625;}
 `
 
+const TRIPLANAR_GLSL = `
+uniform sampler2D tMap, tNor, tArm;
+uniform vec3 tMean;
+uniform float tScale, tTint, tBump, tAo;
+vec3 triW(vec3 n){vec3 w=pow(abs(n),vec3(4.));return w/(w.x+w.y+w.z);}
+vec4 tri(sampler2D t, vec3 p, vec3 w){
+  return texture2D(t,p.zy)*w.x + texture2D(t,p.xz)*w.y + texture2D(t,p.xy)*w.z;
+}
+`
+
 /**
- * Inyecta un patrón en un material estándar de Three.js.
- * @param {T.Material} material
+ * Prepara un material con patrón procedural y, opcionalmente, textura PBR.
+ * @param {T.Material} material MeshStandardMaterial (o Lambert sin textura)
  * @param {string} key clave única del programa
- * @param {string} body GLSL que modifica `diffuseColor.rgb` usando `sPos`
- *   (posición) y `sN` (normal del objeto)
- * @param {'world'|'object'} space world para el decorado; object para mallas
- *   animadas, donde la textura debe moverse con el cuerpo
+ * @param {object} [o]
+ * @param {string} [o.body] GLSL que modifica `diffuseColor.rgb` usando
+ *   `sPos` (posición) y `sN` (normal)
+ * @param {'world'|'object'} [o.space] object para mallas animadas
+ * @param {string} [o.set] juego de texturas de media.js › TEXTURES
+ * @param {number} [o.scale] repeticiones de la textura por metro
+ * @param {number} [o.tint] 1: color por vértice con el detalle de la foto;
+ *   0: color de la foto
+ * @param {number} [o.bump] intensidad del mapa de normales
+ * @param {number} [o.ao] cuánto oscurece la oclusión de la textura
  */
-export function pattern(material, key, body, space = 'world') {
+export function surface(material, key, {body = '', space = 'world', set = null, scale = 1, tint = 1, bump = 1, ao = .6} = {}) {
+  // Textures are looked up when the shader compiles (first render), so
+  // materials created before loadMedia() finishes still get them.
+  const textures = () => set && media?.tex[set]
   material.onBeforeCompile = shader => {
-    const pos = space === 'world' ? '(modelMatrix * vec4(position, 1.)).xyz' : 'position'
+    const tex = textures()
+    const world = space === 'world'
     shader.vertexShader = 'varying vec3 sPos;\nvarying vec3 sN;\n' + shader.vertexShader.replace('#include <begin_vertex>',
-      `#include <begin_vertex>\nsPos = ${pos};\nsN = normal;`)
-    shader.fragmentShader = 'varying vec3 sPos;\nvarying vec3 sN;\n' + NOISE_GLSL +
-      shader.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + body)
+      `#include <begin_vertex>\nsPos = ${world ? '(modelMatrix * vec4(position, 1.)).xyz' : 'position'};
+      sN = ${world ? 'normalize(mat3(modelMatrix) * normal)' : 'normal'};`)
+    let frag = 'varying vec3 sPos;\nvarying vec3 sN;\n' + NOISE_GLSL
+    let color = '#include <color_fragment>\n'
+    if (tex) {
+      Object.assign(shader.uniforms, {
+        tMap: {value: tex.map}, tNor: {value: tex.normal}, tArm: {value: tex.arm},
+        tMean: {value: tex.mean}, tScale: {value: scale}, tTint: {value: tint},
+        tBump: {value: bump}, tAo: {value: ao},
+      })
+      frag += TRIPLANAR_GLSL
+      color += `
+        vec3 tp = sPos * tScale, tw = triW(normalize(sN));
+        vec3 tc = tri(tMap, tp, tw).rgb;
+        vec3 tarm = tri(tArm, tp, tw).rgb;
+        diffuseColor.rgb = mix(tc, diffuseColor.rgb * tc / max(tMean, vec3(.02)), tTint);
+        diffuseColor.rgb *= mix(1., tarm.r, tAo);
+      `
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor *= tarm.g;')
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+          {
+            // Whiteout blend of the three planar normal maps, in world space.
+            vec3 n = normalize(sN);
+            vec3 nx = texture2D(tNor, tp.zy).xyz * 2. - 1.;
+            vec3 ny = texture2D(tNor, tp.xz).xyz * 2. - 1.;
+            vec3 nz = texture2D(tNor, tp.xy).xyz * 2. - 1.;
+            nx.xy *= tBump; ny.xy *= tBump; nz.xy *= tBump;
+            nx = vec3(nx.xy + n.zy, abs(nx.z) * n.x);
+            ny = vec3(ny.xy + n.xz, abs(ny.z) * n.y);
+            nz = vec3(nz.xy + n.xy, abs(nz.z) * n.z);
+            vec3 wn = normalize(nx.zyx * tw.x + ny.xzy * tw.y + nz.xyz * tw.z);
+            normal = normalize((viewMatrix * vec4(wn, 0.)).xyz);
+          }`)
+    }
+    shader.fragmentShader = frag + shader.fragmentShader.replace('#include <color_fragment>', color + body)
   }
-  material.customProgramCacheKey = () => key
+  material.customProgramCacheKey = () => key + (textures() ? ':' + set : '')
   return material
 }
+
+/** Atajo de surface() solo con patrón procedural (compatibilidad). */
+export function pattern(material, key, body, space = 'world') {
+  return surface(material, key, {body, space})
+}
+
+/**
+ * Material base del decorado (Batch): elige la textura por el color de cada
+ * vértice. Marrones poco saturados (madera de postes, tablones, troncos) →
+ * tablones; el resto → hormigón con relieve suave, que da poro a fachadas,
+ * mobiliario y piedra. Así toda la geometría procedural gana detalle sin
+ * marcar pieza a pieza.
+ * @param {T.MeshStandardMaterial} material
+ * @param {string} extra GLSL adicional sobre `diffuseColor.rgb`
+ */
+export function autoSurface(material, extra = '') {
+  const ready = () => media?.tex.planks && media?.tex.concrete
+  material.onBeforeCompile = shader => {
+    shader.vertexShader = 'varying vec3 sPos;\nvarying vec3 sN;\n' + shader.vertexShader.replace('#include <begin_vertex>',
+      `#include <begin_vertex>\nsPos = (modelMatrix * vec4(position, 1.)).xyz;\nsN = normalize(mat3(modelMatrix) * normal);`)
+    let frag = 'varying vec3 sPos;\nvarying vec3 sN;\n' + NOISE_GLSL
+    let color = '#include <color_fragment>\n'
+    if (ready()) {
+      const {planks: w, concrete: c} = media.tex
+      Object.assign(shader.uniforms, {
+        wMap: {value: w.map}, wNor: {value: w.normal}, wArm: {value: w.arm}, wMean: {value: w.mean},
+        cMap: {value: c.map}, cNor: {value: c.normal}, cArm: {value: c.arm}, cMean: {value: c.mean},
+      })
+      frag += `
+        uniform sampler2D wMap, wNor, wArm, cMap, cNor, cArm;
+        uniform vec3 wMean, cMean;
+        vec3 triW(vec3 n){vec3 w=pow(abs(n),vec3(4.));return w/(w.x+w.y+w.z);}
+        vec4 tri(sampler2D t, vec3 p, vec3 w){
+          return texture2D(t,p.zy)*w.x + texture2D(t,p.xz)*w.y + texture2D(t,p.xy)*w.z;
+        }
+        vec3 triN(sampler2D t, vec3 p, vec3 w, vec3 n, float bump){
+          vec3 nx = texture2D(t, p.zy).xyz * 2. - 1., ny = texture2D(t, p.xz).xyz * 2. - 1., nz = texture2D(t, p.xy).xyz * 2. - 1.;
+          nx.xy *= bump; ny.xy *= bump; nz.xy *= bump;
+          nx = vec3(nx.xy + n.zy, abs(nx.z) * n.x);
+          ny = vec3(ny.xy + n.xz, abs(ny.z) * n.y);
+          nz = vec3(nz.xy + n.xy, abs(nz.z) * n.z);
+          return normalize(nx.zyx * w.x + ny.xzy * w.y + nz.xyz * w.z);
+        }
+      `
+      color += `
+        vec3 vc = diffuseColor.rgb;
+        float hi = max(vc.r, max(vc.g, vc.b)), lo = min(vc.r, min(vc.g, vc.b));
+        float sat = (hi - lo) / max(hi, 1e-3);
+        // Wood: brown (r > g > b, g/r not too low), moderately saturated, not bright.
+        float wood = smoothstep(.3, .4, sat) * (1. - smoothstep(.86, .93, sat))
+          * smoothstep(.4, .5, vc.g / max(vc.r, 1e-3)) * step(vc.b, vc.g)
+          * (1. - smoothstep(.62, .8, hi));
+        vec3 sn = normalize(sN), tw = triW(sn);
+        vec3 pw = sPos * .55, pc = sPos * .4;
+        vec3 detail = mix(tri(cMap, pc, tw).rgb / cMean, tri(wMap, pw, tw).rgb / wMean, wood);
+        diffuseColor.rgb *= mix(vec3(1.), detail, mix(.55, 1., wood));
+        vec3 tarm = mix(tri(cArm, pc, tw).rgb, tri(wArm, pw, tw).rgb, wood);
+        diffuseColor.rgb *= mix(1., tarm.r, .4);
+      `
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor *= mix(.9, 1., tarm.g);')
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+          {
+            vec3 wn = normalize(mix(triN(cNor, pc, tw, sn, .45), triN(wNor, pw, tw, sn, 1.), wood));
+            normal = normalize((viewMatrix * vec4(wn, 0.)).xyz);
+          }`)
+    }
+    shader.fragmentShader = frag + shader.fragmentShader.replace('#include <color_fragment>', color + extra)
+  }
+  material.customProgramCacheKey = () => 'auto' + (ready() ? ':tex' : '')
+  return material
+}
+
+/** Material PBR mate de color por vértice. */
+const standard = (o = {}) => new T.MeshStandardMaterial({vertexColors: true, roughness: 1, metalness: 0, ...o})
 
 /**
  * Asfalto: árido claro y oscuro, parches de reasfaltado, manchas de aceite en
  * el centro del carril y polvo de arena cerca de la playa.
  */
 export function asphalt() {
-  return pattern(new T.MeshLambertMaterial({vertexColors: true}), 'asphalt', `
+  return surface(standard(), 'asphalt', {set: 'asphalt', scale: .45, tint: .55, body: `
     vec2 p = sPos.xz;
     float fade = 1. - smoothstep(.02, .09, fwidth(p.x));
     float aggregate = (sHash(floor(vec3(p * 38., 0.))) - .5) * .22 * fade;
     float patches = smoothstep(.55, .7, sNoise(vec3(p * .045, 3.))) * -.07;
     float wear = (sFbm(vec3(p * .35, 7.)) - .5) * .16;
     float stain = smoothstep(.74, .86, sNoise(vec3(p * .6, 11.))) * -.12;
-    diffuseColor.rgb *= 1. + aggregate + patches + wear + stain;
-  `)
+    diffuseColor.rgb *= 1. + aggregate * .5 + patches + wear + stain;
+  `})
 }
 
 /**
@@ -62,7 +198,7 @@ export function asphalt() {
  * relieves circulares, más suciedad y baldosas sueltas de otro tono.
  */
 export function panot() {
-  return pattern(new T.MeshLambertMaterial({vertexColors: true}), 'panot', `
+  return surface(standard(), 'panot', {set: 'concrete', scale: .5, tint: 1, bump: .8, body: `
     vec2 p = sPos.xz / .2;
     vec2 cell = floor(p), f = fract(p);
     float fade = 1. - smoothstep(.08, .35, fwidth(p.x));
@@ -72,7 +208,7 @@ export function panot() {
     float tone = (sHash(vec3(cell, 1.)) - .5) * .08;
     float dirt = (sFbm(vec3(sPos.xz * .5, 5.)) - .5) * .18;
     diffuseColor.rgb *= 1. + (tone - joint * .28 + dot4 * .06) * fade + dirt;
-  `)
+  `})
 }
 
 /**
@@ -81,12 +217,12 @@ export function panot() {
  * @param {T.Material} material
  */
 export function stucco(material) {
-  return pattern(material, 'stucco', `
+  return surface(material, 'stucco', {set: 'stucco', scale: .5, tint: 1, bump: .7, ao: .3, body: `
     float plaster = (sFbm(vec3(sPos * 2.2)) - .5) * .1 + (sNoise(sPos * 23.) - .5) * .05;
     float damp = (1. - smoothstep(.0, 1.1, sPos.y)) * .12 * sNoise(sPos * .9);
     float streak = smoothstep(.62, .95, sNoise(vec3(sPos.x * 3.1 + sPos.z * 3.1, sPos.y * .12, 2.))) * .07;
-    diffuseColor.rgb *= 1. + plaster - damp - streak;
-  `)
+    diffuseColor.rgb *= 1. + plaster * .5 - damp - streak;
+  `})
 }
 
 /**
@@ -113,13 +249,31 @@ export function cloth(material) {
  * secas amarillentas donde no llega el riego.
  */
 export function lawn() {
-  return pattern(new T.MeshLambertMaterial({vertexColors: true}), 'lawn', `
+  return surface(standard(), 'lawn', {set: 'grass', scale: .6, tint: .6, bump: 1, body: `
     vec2 p = sPos.xz;
     float fade = 1. - smoothstep(.02, .12, fwidth(p.x));
     float blades = (sHash(floor(vec3(p * 22., 0.))) - .5) * .24 * fade;
     float clumps = (sFbm(vec3(p * .7, 2.)) - .5) * .3;
     float dry = smoothstep(.58, .78, sFbm(vec3(p * .09, 9.)));
     diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.45, 1.2, .62), dry * .75);
-    diffuseColor.rgb *= 1. + blades + clumps;
-  `)
+    diffuseColor.rgb *= 1. + blades * .4 + clumps;
+  `})
+}
+
+/**
+ * Arena de playa fotográfica con ondulaciones de viento procedurales.
+ * @param {string|number} color tono de la arena (seca o de duna)
+ */
+export function sand(color) {
+  return surface(new T.MeshStandardMaterial({color, roughness: 1, metalness: 0}), 'sand', {set: 'sand', scale: .7, tint: .8, bump: 1.2, body: `
+    vec2 p = sPos.xz;
+    float wind = sin(p.x * 1.7 + p.y * .9 + 4. * sFbm(vec3(p * .3, 1.)));
+    float c = (sFbm(vec3(p * .12, 4.)) - .5) * .16 + wind * .025;
+    diffuseColor.rgb *= 1. + c;
+  `})
+}
+
+/** Tablones de madera gastada (pasarelas, tarima de El Péndulo). */
+export function planks() {
+  return surface(standard(), 'planks', {set: 'planks', scale: .5, tint: .7, bump: 1})
 }

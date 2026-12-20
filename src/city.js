@@ -49,7 +49,7 @@ function facade(){
     }
   })
   map.wrapS=map.wrapT=T.RepeatWrapping
-  return new T.MeshLambertMaterial({map,side:T.DoubleSide,vertexColors:true})
+  return new T.MeshStandardMaterial({map,side:T.DoubleSide,vertexColors:true,roughness:.92,metalness:0})
 }
 const walls=[0xfff6df,0xf2bc9e,0xfcdbb0,0xfffff8,0xf1d3bf,0xe4c6a9,0xfffcf6,0xf9eed6,0xf1b491,0xffe6c6]
 const roof=[0xb96c47,0xd78a58,0xb85b42,0xdab59b,0xe9ded2]

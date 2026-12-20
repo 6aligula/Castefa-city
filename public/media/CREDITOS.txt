@@ -1,0 +1,17 @@
+Castefa City · Recursos fotográficos
+
+Todos de Poly Haven (https://polyhaven.com), licencia CC0 1.0 (dominio
+público). Descargados en diciembre de 2026 a 1K y recomprimidos.
+
+Cielos (sky/)
+  day.jpg, day.hdr    kloofendal_48d_partly_cloudy_puresky
+  dusk.jpg, dusk.hdr  kloppenheim_06_puresky
+  Las .jpg son la mitad superior de la versión tonemapped, a 4096 × 1024.
+
+Texturas (tex/): color, normales OpenGL (-nor) y AO/rugosidad/metal (-arm)
+  sand      coast_sand_01
+  asphalt   asphalt_02
+  stucco    white_stucco
+  planks    brown_planks_09
+  grass     leafy_grass
+  concrete  brushed_concrete

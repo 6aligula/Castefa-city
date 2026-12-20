@@ -9,6 +9,8 @@ import * as T from 'three'
 import {Batch,random,mix,TAU} from './shapes.js'
 import {walkZ,shore,duneZ} from './geography.js'
 import {daylight} from './daylight.js'
+import {createSky} from './sky.js'
+import {sand as sandSurface} from './surfaces.js'
 
 function noiseMap(){
   const data = new Uint8Array(512*512), rnd=random(27)
@@ -29,39 +31,6 @@ float fbm(vec2 v){
   return n(v)*.52+n(v*2.15)*.27+n(v*4.2)*.14+n(v*8.6)*.07;
 }
 `
-function makeSky(scene,uniforms){
-  const mat=new T.ShaderMaterial({
-    side:T.BackSide,depthWrite:false, uniforms,
-    vertexShader:`
-    varying vec3 ray;
-    void main(){ray=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}
-    `,
-    fragmentShader:`
-    varying vec3 ray;
-    ${noise}
-    void main(){
-      vec3 v=normalize(ray);
-      float y=max(.001,v.y);
-      float sun=clamp(dot(v,sunDir),0.,1.);
-      vec3 blue=mix(vec3(.26,.72,.95), vec3(.035,.41,.81),smoothstep(.0,.6,y));
-      blue=mix(blue,blue*vec3(.92,.9,1.)+vec3(.05,.02,.04),dusk);
-      // The horizon warms towards the setting sun.
-      vec3 horizon=mix(vec3(1.,.959,.86),mix(vec3(1.,.86,.72),vec3(1.,.7,.48),pow(sun,3.)),dusk);
-      vec3 sky=mix(horizon,blue,1.-exp(-y*(10.-4.*dusk)));
-      vec2 uv= v.xz/(y+.045)*vec2(1.7,2.25)+vec2(time*.013,16.);
-      float cumulus=fbm(uv)+.13*fbm(uv*5.);
-      float cloud=smoothstep(.633,.77,cumulus)*smoothstep(.015,.115,y);
-      vec3 cloudTint=mix(vec3(1.),vec3(1.,.84,.74)+vec3(.1,.05,0.)*pow(sun,4.),dusk);
-      sky=mix(sky,mix(vec3(.96,.977,1.),vec3(1.,1.,.98),smoothstep(.65,.77,cumulus))*cloudTint,cloud*.89);
-      sky=mix(sky,mix(vec3(1.,.92,.75),vec3(1.,.74,.45),dusk),(.36+.25*dusk)*pow(sun,7.)+.6*pow(sun,120.));
-      sky=mix(sky,vec3(1.,1.,.9), smoothstep(.9992,.9994,sun));
-      gl_FragColor=vec4(sky,1.);
-    }`
-  })
-  const sky=new T.Mesh(new T.SphereGeometry(1600,40,28),mat)
-  sky.renderOrder=-3;scene.add(sky)
-  return sky
-}
 
 /**
  * Relieve del horizonte en tres crestas. Perfil real visto desde la playa:
@@ -158,23 +127,6 @@ function makeWater(scene,uniforms){
   b.mesh(scene,m,false,false)
 }
 
-function sandMaterial(color,uniforms){
-  const sand=new T.MeshLambertMaterial({color})
-  sand.onBeforeCompile=shader=>{
-    shader.uniforms.grain=uniforms.grain
-    shader.vertexShader='varying vec2 worldXZ;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nworldXZ=position.xz;')
-    shader.fragmentShader='varying vec2 worldXZ;\n'+noise+shader.fragmentShader.replace('#include <color_fragment>',`
-      vec2 p=worldXZ;
-      float wind=sin(p.x*11.+p.y*6.+4.*fbm(p*2.));
-      float gr=n(p*120.)-.5;
-      float grainy=gr*.35+(n(p*36.)-.5)*.138;
-      float c=(fbm(p*.36)-.5)*.22 + wind*.031+grainy+(n(p*5.)-.5)*.044;
-      diffuseColor.rgb*=1.+c;
-    `)
-  }
-  return sand
-}
-
 // Passeig Marítim at Lluminetes: large grey concrete slabs, two across,
 // laid in 2 m courses over darker joints (Street View, June 2026).
 function promenade(b){
@@ -195,12 +147,14 @@ function promenade(b){
  * Crea cielo, luces, mar, arena, dunas y paseo.
  * @returns {(time:number, camera:import('three').Camera)=>void} actualización por fotograma
  */
-export function createCoast(scene, renderer){
+export function createCoast(scene, renderer, skies){
   const uniforms={time:{value:0},grain:{value:noiseMap()},sunDir:{value:new T.Vector3(-.2,.66,.74)},dusk:{value:0}}
   scene.background=new T.Color('#bfe8fb')
   scene.fog=new T.FogExp2('#fffaec',.0053)
-  const sky=makeSky(scene,uniforms), ridge=hills(scene)
-  const hemi = new T.HemisphereLight('#e5f4ff','#ffdbb0',1.72)
+  const sky=createSky(scene,renderer,skies), ridge=hills(scene)
+  // Most ambient light now comes from the photographic sky (scene.environment);
+  // the hemisphere light only lifts the Lambert materials that remain.
+  const hemi = new T.HemisphereLight('#e5f4ff','#ffdbb0',.5)
   const sun = new T.DirectionalLight('#fff0d6',2.45)
   sun.castShadow=true
   sun.shadow.mapSize.set(2048,2048)
@@ -214,14 +168,14 @@ export function createCoast(scene, renderer){
   scene.add(hemi,sun,sun.target,bounce)
   renderer.shadowMap.enabled=true
   renderer.shadowMap.type=T.PCFSoftShadowMap
-  const sand=sandMaterial('#ffdc9d',uniforms)
+  const sand=sandSurface('#f3d7a4')
   const b=new Batch()
   shoreStrip(b,x=>walkZ(x)-4,x=>shore(x)+3,0xffffff,0)
   b.mesh(scene,sand,false,true)
   // Duller, grassier sand on the fenced dunes, with an irregular seaward edge.
   const dunes=new Batch()
   shoreStrip(dunes,x=>walkZ(x)+2.4,x=>duneZ(x)+.7*Math.sin(x*.61)+.9*Math.sin(x*.19),0xffffff,.006)
-  dunes.mesh(scene,sandMaterial('#e2cd9b',uniforms),false,true)
+  dunes.mesh(scene,sandSurface('#d9c497'),false,true)
   const land=new Batch()
   shoreStrip(land,()=>-1900,x=>walkZ(x)-3,0xd4cdad,-.05)
   promenade(land)
@@ -241,15 +195,15 @@ export function createCoast(scene, renderer){
   }
   return (time,camera)=>{
     uniforms.time.value=time
-    sky.position.copy(camera.position)
     ridge.position.set(camera.position.x*.94,0,camera.position.z*.94)
     const x=Math.round(camera.position.x/3)*3,z=Math.round(camera.position.z/3)*3
     // The sun sinks towards the west as the HUD clock runs (daylight.js).
     const light=daylight(time)
+    sky.update(camera,light)
     uniforms.dusk.value=light.dusk
     uniforms.sunDir.value.set(...light.dir)
     sun.color.setRGB(...light.sun,T.SRGBColorSpace);sun.intensity=light.sunIntensity
-    hemi.color.setRGB(...light.sky,T.SRGBColorSpace);hemi.groundColor.setRGB(...light.ground,T.SRGBColorSpace);hemi.intensity=light.skyIntensity
+    hemi.color.setRGB(...light.sky,T.SRGBColorSpace);hemi.groundColor.setRGB(...light.ground,T.SRGBColorSpace);hemi.intensity=light.skyIntensity*.3
     scene.fog.color.setRGB(...light.fog,T.SRGBColorSpace)
     sun.position.set(x+light.dir[0]*80,light.dir[1]*80,z+light.dir[2]*80);sun.target.position.set(x,0,z)
     gulls.forEach((g,i)=>{

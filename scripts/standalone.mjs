@@ -1,4 +1,4 @@
-import {readFileSync, writeFileSync} from 'node:fs'
+import {readFileSync, readdirSync, writeFileSync} from 'node:fs'
 import {dirname, extname, join, relative, resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
 
@@ -12,7 +12,8 @@ function asset(url, base = dist) {
   return file
 }
 
-const types = {'.woff2':'font/woff2', '.woff':'font/woff', '.svg':'image/svg+xml', '.png':'image/png'}
+const types = {'.woff2':'font/woff2', '.woff':'font/woff', '.svg':'image/svg+xml', '.png':'image/png',
+  '.jpg':'image/jpeg', '.hdr':'application/octet-stream'}
 function dataUrl(file) {
   const type = types[extname(file)]
   if (!type) throw Error('Formato sin empaquetar: ' + file)
@@ -83,7 +84,15 @@ html = html.replace(/href="(?:\.?\/)?(geo\/(?:creditos\.txt|castelldefels\.json|
 
 // Escape raw-text tags in arbitrary street names and third-party notices.
 const embed = value => JSON.stringify(value).replaceAll('<', '\\u003c')
+// Photographic textures and skies (media.js reads them from #offline-media).
+const media = {}
+for (const entry of readdirSync(join(dist, 'media'), {recursive: true, withFileTypes: true})) {
+  if (!entry.isFile() || !types[extname(entry.name)]) continue
+  const file = join(entry.parentPath, entry.name)
+  media[relative(join(dist, 'media'), file).split('\\').join('/')] = dataUrl(file)
+}
 const extra = '<script id="offline-geo" type="application/json">' + embed(geo) + '</script>\n'
+  + '<script id="offline-media" type="application/json">' + embed(media) + '</script>\n'
   + '<script>(' + linkDocuments.toString() + ')(' + embed(documents) + ')</script>\n'
 html = html.replace('</body>', () => extra + '</body>')
 if (!html.includes('id="offline-geo"')) throw Error('No se pudo insertar la cartografía.')

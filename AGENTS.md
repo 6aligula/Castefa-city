@@ -37,6 +37,7 @@ Capas, de abajo arriba. Una capa solo importa de las de debajo.
 | Lugares | `places/*.js`, `landmarks.js` | Un lugar real con nombre propio por archivo, con sus fuentes |
 | Escenarios | `coast.js`, `beach.js`, `city.js` (+ `cityprops.js`) | Disposición: dónde va cada cosa, troceada en bloques |
 | Actores | `actors.js` (fachada), `actors/mesh.js`, `actors/person.js`, `actors/car.js` | Personas y coches: geometría y animación, nunca posición |
+| Cielo y luz | `daylight.js` (cálculo), `sky.js` (cielo fotográfico e IBL), `coast.js` (luces) | |
 | Sistemas | `volley.js`, `life.js`, `tracks.js`, `wake.js`, `sound.js`, `radar.js`, `camera.js`, `input.js` | Cada uno expone `update` o `animate` |
 | Orquestación | `main.js` | Conecta sistemas, entrada e interfaz. Sin lógica nueva |
 
@@ -54,9 +55,14 @@ Convenciones:
   Evita crear mallas sueltas por objeto. Usa el detalle `fine` solo cerca.
 - **Presupuesto de render**: menos de 1500 draw calls y 3 M de triángulos
   (F-REN-01). Míralo con `window.castefa.state().render`.
-- **Sin conexión**: nada se descarga en tiempo de ejecución. El sonido es
-  sintetizado y las texturas se pintan en canvas o se generan en el shader
-  (`surfaces.js`).
+- **Sin conexión**: nada se descarga de internet en tiempo de ejecución. Las
+  texturas fotográficas y los cielos HDR (Poly Haven, CC0) viven en
+  `public/media/`, se cargan antes de empezar (`media.js`) y la demo los
+  incrusta. Cada recurso nuevo va con su origen en `public/media/CREDITOS.txt`
+  y solo con licencia CC0 o equivalente. El sonido es sintetizado.
+- **Materiales PBR**: usa `MeshStandardMaterial` y `surfaces.js › surface()`
+  (textura triplanar + patrón). El material base de `Batch` elige textura por
+  color (`autoSurface`): marrones → madera; resto → hormigón suave.
 - **Idioma**: la interfaz, la documentación y los docstrings van en español.
 - **Determinismo**: el decorado usa `random(seed)` de `shapes.js`, no
   `Math.random`, para que el mundo sea igual en cada carga.

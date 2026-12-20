@@ -13,8 +13,9 @@ import { cloth } from '../surfaces.js'
 export const TAU = Math.PI * 2
 export const { sin, cos, abs, min, max } = Math
 export const ink = 0x182233, white = 0xfff9e9, teal = 0x02b8b2, navy = 0x172d4a
-export const fabric = cloth(new THREE.MeshLambertMaterial({ vertexColors: true }))
-export const paint = new THREE.MeshPhongMaterial({ vertexColors: true, specular: 0x50545c, shininess: 42 })
+export const fabric = cloth(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .82, metalness: 0 }))
+// Car paint: base coat plus a glossy clear coat that mirrors the sky.
+export const paint = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .45, metalness: .15, clearcoat: 1, clearcoatRoughness: .08 })
 export const glass = new THREE.MeshPhongMaterial({
   color: 0x8bcbd9, specular: 0xd7fbff, opacity: .31, transparent: true,
   side: THREE.DoubleSide, depthWrite: false
