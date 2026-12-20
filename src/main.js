@@ -378,14 +378,16 @@ async function start(){
     mode,overlay,speed:pace,lift:walker.lift,grounded:walker.grounded,
     player:{x:player.position.x,y:player.position.y,z:player.position.z},
     car:{x:car.position.x,z:car.position.z,v:carState.v,yaw:carState.yaw},
-    match:{active:game.active,phase:game.phase,score:game.score,opponent:game.opponent}
+    match:{active:game.active,phase:game.phase,score:game.score,opponent:game.opponent},
+    render:{calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,fps:Math.round(fps)}
   })}
   travel(spawn)
   update(.001)
   $('loading').hidden=true
-  let last=performance.now()
+  let last=performance.now(),fps=60
   renderer.setAnimationLoop(now=>{
     const dt=clamp((now-last)/1000,.0001,.075);last=now
+    fps+=(1/Math.max(dt,1e-3)-fps)*.05
     if(!overlay)update(dt)
   })
 }

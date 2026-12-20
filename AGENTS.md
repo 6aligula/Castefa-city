@@ -52,8 +52,11 @@ Convenciones:
   responsabilidades, como `beach.js` → `props.js` + `places/`.
 - **Rendimiento**: el decorado va en `Batch`, una malla por bloque de 100 m.
   Evita crear mallas sueltas por objeto. Usa el detalle `fine` solo cerca.
+- **Presupuesto de render**: menos de 1500 draw calls y 3 M de triángulos
+  (F-REN-01). Míralo con `window.castefa.state().render`.
 - **Sin conexión**: nada se descarga en tiempo de ejecución. El sonido es
-  sintetizado y las texturas se pintan en canvas.
+  sintetizado y las texturas se pintan en canvas o se generan en el shader
+  (`surfaces.js`).
 - **Idioma**: la interfaz, la documentación y los docstrings van en español.
 - **Determinismo**: el decorado usa `random(seed)` de `shapes.js`, no
   `Math.random`, para que el mundo sea igual en cada carga.

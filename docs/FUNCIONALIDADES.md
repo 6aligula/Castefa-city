@@ -62,6 +62,12 @@ fila. Cada fila dice cómo se comprueba:
 | F-VOL-02 | Saque, recepción, remate y marcador a cinco puntos; repetir y salir | unit `world.test.js`, nav |
 | F-VOL-03 | Pausa durante el partido y salida con Esc | nav |
 
+## Rendimiento
+
+| ID | Funcionalidad | Comprobación |
+| --- | --- | --- |
+| F-REN-01 | Menos de 1500 draw calls y 3 millones de triángulos en cada destino (`window.castefa.state().render`). Referencia con GPU, diciembre de 2026: ~190 llamadas, ~650 000 triángulos, 60 fps | nav |
+
 ## Interfaz y sonido
 
 | ID | Funcionalidad | Comprobación |

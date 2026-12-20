@@ -10,7 +10,7 @@
 import * as T from 'three'
 import {Batch,random,paint,label,TAU} from './shapes.js'
 import {walkZ,inside,roadWidth,segmentDistance} from './geography.js'
-import {asphalt,panot,stucco} from './surfaces.js'
+import {asphalt,panot,stucco,lawn} from './surfaces.js'
 
 function facade(){
   const map=paint(768,512,(g,w,h)=>{
@@ -273,7 +273,7 @@ function square(group,b){
  * @returns {(x:number,z:number)=>void} muestra u oculta bloques según el jugador
  */
 export function buildCity(scene,geo,levels,solids){
-  const size=95,cells=new Map(),mat=stucco(facade()),tarMat=asphalt(),paveMat=panot()
+  const size=95,cells=new Map(),mat=stucco(facade()),tarMat=asphalt(),paveMat=panot(),lawnMat=lawn()
   const cellFor=(x,z)=>{
     const i=Math.floor(x/size),j=Math.floor(z/size),key=i*10000+j
     if(!cells.has(key))cells.set(key,{x:(i+.5)*size,z:(j+.5)*size,roads:[],buildings:[],land:[]})
@@ -351,10 +351,10 @@ export function buildCity(scene,geo,levels,solids){
   }
   sq.mesh(scene)
   function generate(cell){
-    const g=cell.group=new T.Group(),b=new Batch(),walls=new Batch(),ground=new Batch(),tar=new Batch(),pave=new Batch()
+    const g=cell.group=new T.Group(),b=new Batch(),walls=new Batch(),ground=new Batch(),tar=new Batch(),pave=new Batch(),grass=new Batch()
     for(const o of cell.land){
       const rng=random(o.id)
-      flat(ground,o.p,o.water?0x46afbf:0x9cc26b,-.033)
+      flat(o.water?ground:grass,o.p,o.water?0x46afbf:0x9cc26b,-.033)
       if(o.water||['tennis','soccer','heath','scrub'].includes(o.type))continue
       for(let i=0;i<Math.min(125,o.w*o.d/49);i++){
         const x=o.x+(rng()-.5)*o.w,z=o.z+(rng()-.5)*o.d
@@ -368,6 +368,7 @@ export function buildCity(scene,geo,levels,solids){
     ground.mesh(g,undefined,true,true)
     tar.mesh(g,tarMat,false,true)
     pave.mesh(g,paveMat,false,true)
+    grass.mesh(g,lawnMat,false,true)
     walls.mesh(g,mat)
     scene.add(g)
   }

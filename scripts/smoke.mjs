@@ -101,6 +101,9 @@ try {
       await key('m')
       await go(i)
       await capture(name)
+      // [F-REN-01] Presupuesto de render en cada destino.
+      const {render}=await state()
+      assert.ok(render.calls<1500&&render.triangles<3e6,name+': '+JSON.stringify(render))
       if(name==='pendulo'){
         // [F-FIS-05] El edificio y la tarima de El Péndulo no se atraviesan.
         await hold(['w'],3500)

@@ -107,3 +107,19 @@ export function cloth(material) {
     diffuseColor.rgb *= 1. + mix(weave + folds, skin, isSkin);
   `, 'object')
 }
+
+/**
+ * Césped mediterráneo en verano: briznas finas, matas más oscuras y calvas
+ * secas amarillentas donde no llega el riego.
+ */
+export function lawn() {
+  return pattern(new T.MeshLambertMaterial({vertexColors: true}), 'lawn', `
+    vec2 p = sPos.xz;
+    float fade = 1. - smoothstep(.02, .12, fwidth(p.x));
+    float blades = (sHash(floor(vec3(p * 22., 0.))) - .5) * .24 * fade;
+    float clumps = (sFbm(vec3(p * .7, 2.)) - .5) * .3;
+    float dry = smoothstep(.58, .78, sFbm(vec3(p * .09, 9.)));
+    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.45, 1.2, .62), dry * .75);
+    diffuseColor.rgb *= 1. + blades + clumps;
+  `)
+}
