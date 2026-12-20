@@ -70,7 +70,7 @@ export function hairCards(id, hair, longHair, joint) {
   const pos = [], nor = [], uv = [], col = [], idx = []
   const base = new THREE.Color(hair), c = new THREE.Color(), p = new THREE.Vector3(), q = new THREE.Vector3()
   const centre = new THREE.Vector3(0, 1.66, 0)
-  const cards = longHair ? 30 : 26
+  const cards = longHair ? 34 : 28
   for (let layer = 0; layer < 2; layer++) {
     for (let i = 0; i < cards; i++) {
       const a = (i + rng() * .6 + layer * .5) / cards * Math.PI * 2
@@ -78,23 +78,27 @@ export function hairCards(id, hair, longHair, joint) {
       const back = Math.max(0, -Math.cos(a))
       // Hairline: fringe over the forehead, above the ears, down the nape.
       let bottom = 1.69 + front * .02 - back * .13 - (1 - front - back) * .02 + (rng() - .5) * .02
-      if (longHair) bottom -= back * .22 + (1 - front) * .08
+      // Long hair falls to the shoulders at the back and sides, framing the face.
+      if (longHair) bottom -= back * .2 + (1 - front) * .12 + (1 - front) ** 3 * .04
       const top = 1.795 - layer * .03, width = .055 + rng() * .025
       const u0 = Math.floor(rng() * 4) / 4, segs = 4, j0 = pos.length / 3
-      c.copy(base).multiplyScalar(.85 + rng() * .3 + layer * .1)
+      // The strand texture averages ~.73: compensate so cards match the scalp.
+      c.copy(base).multiplyScalar((.9 + rng() * .3 + layer * .1) / .73)
       for (let s = 0; s <= segs; s++) {
         const t = s / segs, y = top + (bottom - top) * t
         for (const side of [-1, 1]) {
           const aa = a + side * width / .11 / 2
           shell(Math.max(1.555, y), aa, p)
+          // All cards start at the crown whorl so the top has no gap.
+          if (s === 0) p.set(Math.sin(a) * .006, 1.797, .01 + Math.cos(a) * .006)
           if (y < 1.555) p.y = y, p.z -= (1.555 - y) * .15
           // Lift off the shell, more at the tips so they flick outwards.
           q.copy(p).sub(centre).setY(0).normalize()
           p.addScaledVector(q, .006 + layer * .006 + t * t * .012)
           if (front > .6) p.y += (1 - t) * .004
           pos.push(p.x, p.y, p.z)
-          q.y = .35
-          q.normalize()
+          // Light the strands like the scalp under them: radial head normal.
+          q.copy(p).sub(centre).normalize()
           nor.push(q.x, q.y, q.z)
           uv.push(u0 + (side < 0 ? 0 : .25), 1 - t)
           col.push(c.r, c.g, c.b)

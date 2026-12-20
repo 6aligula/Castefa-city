@@ -30,20 +30,29 @@ export const outfits = [
 export function torso(g, id, skin, slim, shirt, shorts, swim = false) {
   if (swim) shirt = slim ? shorts : skin
   const shoulder = slim ? .17 : .208, waist = slim ? .136 : .154
+  // Slim builds are the women: chest and wider hips. Broad builds keep the
+  // original chest, which the shirt prints below are fitted to.
+  const bust = slim ? .028 : 0, hip = slim ? .018 : 0
   const tank = id % 5 !== 2
   const rib = swim && !slim ? skin : id === 0 ? 0x08777e : shorts
   const contrast = shirt === white ? navy : white
   g.loft(skin, [[1.43, .079, .066], [1.583, .059, .055]])
+  // Swimwear: trunks for broad builds; bikini (even ids) or a strapless
+  // one-piece for slim ones. No shirt prints or stripes on bare skin.
+  const swimwear = i => !slim ? (i === 0 ? shorts : skin)
+    : id % 2 === 0 ? (i === 0 || i === 4 ? shorts : skin) : (i <= 5 ? shorts : skin)
   g.loft((i, j) => {
+    if (swim) return swimwear(i)
     if (i === 0) return rib
     if (tank && (j === 1 || j === 5)) return i < 4 ? rib : contrast
     if (id > 3 && id % 4 === 3 && (i === 2 || i === 4)) return white
     if (id > 3 && id % 4 === 0 && i < 3) return shorts
     return shirt
   }, [
-    [.953, waist + .025, .121], [.974, waist + .024, .121],
-    [1.056, waist, .101], [1.164, waist + .008, .107],
-    [1.327, shoulder, .136], [1.427, shoulder, .111], [1.466, shoulder * .84, .09],
+    [.953, waist + .025 + hip, .121], [.974, waist + .024 + hip, .121],
+    [1.056, waist, .101], [1.164, waist + .008, .107 + bust * .2, 0, bust * .1],
+    [1.257, shoulder * .93, .124 + bust, 0, bust * .55], [1.327, shoulder, .136 + bust * .55, 0, bust * .35],
+    [1.427, shoulder, .111], [1.466, shoulder * .84, .09],
     [1.493, .089, .079]
   ])
   if (!swim) g.loft(contrast, [[1.478, .125, .087], [1.499, .086, .079]])
@@ -70,7 +79,8 @@ function buildPerson(id, slim, armX, hipX, swim = false, detail = 1) {
   g.kindOf = surfaceKinds(skin, hair)
   const [shirt, shorts] = outfits[id % outfits.length]
   g.joint = 0
-  g.loft(shorts, [[.822, hipX + .076, .116], [.903, hipX + .093, .128], [.988, .162, .108]])
+  // Pelvis: a rounded crotch between the thighs, not a flat panel.
+  g.loft(shorts, [[.79, .045, .07, 0, .004], [.822, hipX + .05, .11], [.86, hipX + .085, .124], [.903, hipX + .093, .128], [.988, .162 + (slim ? .012 : 0), .108]])
   g.joint = 1
   torso(g, id, skin, slim, shirt, shorts, swim)
   g.joint = 2
@@ -81,7 +91,9 @@ function buildPerson(id, slim, armX, hipX, swim = false, detail = 1) {
     const x = s * hipX, ax = s * armX
     const hem = slim ? .732 : .628
     g.joint = thigh
-    g.loft((i) => i === 1 ? white : shorts, [
+    // Bare legs under a bikini or swimsuit; trunks keep their trim.
+    const leg = swim && slim ? skin : (i => i === 1 ? white : shorts)
+    g.loft(leg, [
       [hem, .092, .106, x], [hem + .017, .092, .106, x], [hem + .028, .093, .108, x],
       [.81, .105, .126, x], [.909, .093, .123, x]
     ])
@@ -92,6 +104,15 @@ function buildPerson(id, slim, armX, hipX, swim = false, detail = 1) {
       [.65, .073, .082, x], [.785, .083, .098, x]
     ])
     g.joint = foot
+    if (swim) {
+      // Barefoot on the sand: sole, arch, toes and heel.
+      g.loft(skin, [[.004, .03, .1, x, .045], [.022, .04, .118, x, .048], [.05, .038, .1, x, .03],
+        [.085, .034, .06, x, .004], [.11, .033, .042, x]], 8)
+      for (let t = 0; t < 5; t++) {
+        const tx = x + s * (-.024 + t * .012), len = t ? .016 : .021
+        g.rod(skin, [tx, .012, .136], [tx, .009, .136 + len], t ? .006 : .009, 5, t ? .005 : .0075)
+      }
+    } else {
     g.loft(i => i === 0 ? 0xced1ca : white, [
       [.008, .055, .132, x, .063], [.037, .059, .139, x, .063],
       [.081, .06, .137, x, .061], [.12, .051, .092, x, .018], [.134, .048, .064, x]
@@ -104,11 +125,12 @@ function buildPerson(id, slim, armX, hipX, swim = false, detail = 1) {
         [.164, .041, .047, x], [.172, .041, .047, x]
       ])
     }
+    }
     g.joint = arm
     const r = slim ? .052 : .066
     // Close up, hand() replaces the two mitten rows at the bottom.
     const cut = detail > 1 ? 2 : 0
-    g.loft(i => (id % 5 === 2 && i + cut >= 6) ? shirt : skin, [
+    g.loft(i => (!swim && id % 5 === 2 && i + cut >= 6) ? shirt : skin, [
       [.803, .024, .026, ax, .005, elbow], [.864, .033, .045, ax, .006, elbow],
       [.916, .029, .034, ax, 0, elbow], [1.058, r*.8, r*.83, ax, 0, elbow],
       [1.118, r*.76, r*.76, ax, 0, elbow], [1.166, r*.74, r*.74, ax],

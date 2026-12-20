@@ -76,8 +76,9 @@ export function head(g, id, skin, hair, longHair) {
     g.loft(skin, [[1.588, .005, .01, s * .097, -.006], [1.615, .011, .02, s * .101, -.01],
       [1.648, .009, .016, s * .099, -.012], [1.66, .004, .008, s * .097, -.01]], 6)
     if (shades) {
-      g.box(ink, s * .044, 1.644, .121, .08, .045, .013)
-      g.box(ink, s * .092, 1.653, .065, .012, .012, .108)
+      // Sunglasses: rounded lenses on a thin frame, arms back to the ears.
+      g.loft(ink, [[1.628, .026, .004, s * .036, .119], [1.645, .03, .005, s * .036, .1205], [1.659, .027, .004, s * .036, .12]], 8)
+      g.rod(ink, [s * .066, 1.653, .112], [s * .099, 1.65, .02], .0028, 4)
     } else {
       // Eye: white ball set in the socket, iris and pupil, upper lid.
       g.loft(sclera, [[1.637, .008, .004, x, .104], [1.645, .0155, .0085, x, .106], [1.653, .008, .004, x, .104]], 8)
@@ -95,7 +96,7 @@ export function head(g, id, skin, hair, longHair) {
         [s * b[0], b[1] + b[3] / 2, b[2] - .001], [s * a[0], a[1] + a[3] / 2, a[2] - .001])
     }
   }
-  if (shades) g.box(ink, 0, 1.65, .121, .023, .01, .013)
+  if (shades) g.rod(ink, [-.008, 1.652, .124], [.008, 1.652, .124], .003, 4)
   if (fine && !cap) {
     // Close up: a snug scalp; the strand cards of hair.js give the volume.
     g.loft(hair, SCALP, 12)
@@ -110,7 +111,8 @@ export function head(g, id, skin, hair, longHair) {
     for (const s of [-1, 1]) g.box(hair, s * .095, 1.65, .02, .012, .05, .03)
     if (cap) {
       g.loft(white, [[1.686, .119, .124], [1.755, .121, .132], [1.811, .083, .096]], 10)
-      g.box(navy, 0, 1.691, .14, .18, .012, .123)
+      // Curved visor, thin and tilted down a little.
+    g.loft(navy, [[1.688, .085, .05, 0, .148], [1.696, .088, .055, 0, .146]], 10)
     } else {
       g.loft(hair, [
         [1.666, .076, .042, -.017, .071], [1.71, .105, .071, 0, .058],
@@ -119,7 +121,7 @@ export function head(g, id, skin, hair, longHair) {
     }
   }
   if (longHair) {
-    for (const s of [-1, 1]) g.loft(hair, [
+    if (!fine) for (const s of [-1, 1]) g.loft(hair, [
       [1.482, .01, .016, s*.104, -.006], [1.596, .022, .044, s*.098, .011],
       [1.702, .019, .064, s*.083, .022]
     ], 6)
