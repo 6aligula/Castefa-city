@@ -241,6 +241,7 @@ function road(b,r,solids,tar,pave){
     if(len>17&&k===1){
       for(let t=-w*.5+.7;t<w*.5-.3;t+=.78)strip(b,point(3.2,t),point(5.2,t),.37,0xf5f2e5,.026)
     }
+    if(w>=5.2&&len>30&&rng()<.7)bins(b,point,len,w,rng,solids,fx,fz)
     for(let v=7;v<len-4;v+=12){
       const side=rng()<.5?-1:1
       const [tx,tz]=point(v,(w*.5+1)*side)
@@ -251,6 +252,32 @@ function road(b,r,solids,tar,pave){
       }else tree(b,tx,tz,3.9+rng()*3.5,rng)
     }
   }
+}
+
+// Bins are inserted once into the collision grid even if a cell is rebuilt.
+const placedBins=new Set()
+/**
+ * Isla de contenedores de recogida selectiva junto al bordillo: resto
+ * (gris), envases (amarillo), papel (azul), orgánico (marrón) y el iglú del
+ * vidrio (verde), como en las calles de Castelldefels.
+ */
+function bins(b,point,len,w,rng,solids,fx,fz){
+  // Parking lane on wide streets; against the kerb, on the pavement, on narrow ones.
+  const v=len*(.3+rng()*.4),side=rng()<.5?-1:1,a=Math.atan2(-fz,fx),off=w>=6.2?w*.5-.85:w*.5+.62
+  const kinds=[[0x5d6264,0x3f4446],[0xf0c02c,0xd9a91c],[0x2b67b5,0x1f5296],[0x7a5534,0x5e4027]]
+  kinds.forEach(([body,lid],i)=>{
+    const [x,z]=point(v+(i-2)*1.85,off*side)
+    b.box(body,x,.72,z,1.65,1.3,1.15,a)
+    b.box(lid,x,1.42,z,1.72,.12,1.22,a)
+    b.box(0x2b2f31,x,.08,z,1.5,.16,1.05,a)
+    const key=Math.round(x*10)+','+Math.round(z*10)
+    if(!placedBins.has(key)){placedBins.add(key);solids.box(x,z,1.65,1.15,a,1.5,'bin')}
+  })
+  const [x,z]=point(v+2*1.85+.3,off*side)
+  b.cyl(0x3e8a45,x,.75,z,.72,1.5,.55,12)
+  b.oval(0x357a3c,x,1.55,z,.55,.25,.55)
+  const key=Math.round(x*10)+','+Math.round(z*10)
+  if(!placedBins.has(key)){placedBins.add(key);solids.box(x,z,1.4,1.4,0,1.6,'bin')}
 }
 
 function square(group,b){

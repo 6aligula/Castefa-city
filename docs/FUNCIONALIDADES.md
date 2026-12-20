@@ -27,6 +27,7 @@ fila. Cada fila dice cómo se comprueba:
 | F-MUN-11 | El sol baja hacia el oeste (tras el Garraf) de las 17:30 a las 20:00, y cielo, nubes, niebla, agua y luces se vuelven dorados | unit `daylight.test.js`, nav `atardecer.jpg` |
 | F-MUN-12 | Vida en la playa: gente tumbada y sentada en toallas y bañistas en el agua; el balón apenas bota en la arena | visual `playa.jpg` |
 | F-MUN-13 | Horizonte real: el Garraf calizo al oeste, colinas al norte y el delta del Llobregat llano al este | visual `playa.jpg`, `atardecer.jpg` |
+| F-MUN-14 | Azoteas con pretil y aparatos; contenedores de recogida selectiva junto al bordillo, que bloquean el paso | visual `coche.jpg` |
 | F-MUN-08 | El juego funciona sin conexión desde `Castefa-City.html`, sin peticiones externas | nav (modo sin conexión) |
 
 ## Física
