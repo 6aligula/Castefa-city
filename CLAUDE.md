@@ -10,6 +10,7 @@ Lee y sigue [AGENTS.md](AGENTS.md) antes de codificar. Resumen:
 ## Despliegue
 
 - Producción: <https://castefa.elmasarrecho.store>, en este mismo VPS.
-- Desplegar: `scripts/deploy.sh` (tests, build y copia a `/opt/proxy/sites/castefa`). Volver atrás: `scripts/deploy.sh --rollback`.
+- Desplegar: automático con GitHub Actions en cada merge a master (`.github/workflows/ci.yml`, entorno `production`). A mano, en el VPS: `scripts/deploy.sh`; volver atrás: `scripts/deploy.sh --rollback`.
+- master está protegida: los PR de otros necesitan la aprobación de @6aligula (CODEOWNERS); el dueño puede fusionar o hacer push sin aprobación.
 - Lo sirve el proxy común `proxy-caddy` (`/opt/proxy`: `Caddyfile` y `docker-compose.yml`), que da HTTPS a todas las webs del servidor. Antes de editarlo, copia en `/opt/proxy/deploy-backups/` y comprueba después que los demás dominios siguen respondiendo.
 - Node para el usuario `claude`: `~/.local/node/bin` (el de `/usr/local/bin` no es accesible).
