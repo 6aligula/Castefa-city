@@ -12,8 +12,8 @@ import {walkZ,shore,duneZ,courts,dist,roadWidth,segmentDistance} from './geograp
 export function populate(scene,geo,solids){
   const crowd=[],teams=[],traffic=[],rng=random(112)
   let seed=5
-  const person=(x,z,a)=>{
-    const g=createPerson(seed++)
+  const person=(x,z,a,swim=false)=>{
+    const g=createPerson(seed++,{swim})
     g.position.set(x,.04,z)
     g.rotation.y=a
     scene.add(g)
@@ -41,7 +41,7 @@ export function populate(scene,geo,solids){
     if(x>-100&&x<30)x+=x<-35?-90:80      // keep the courts and El Péndulo clear
     const kind=i<12?'lie':i<22?'sit':'swim'
     const z=kind==='swim'?shore(x)+4+rng()*10:mix(duneZ(x)+3,shore(x)-4,rng())
-    const g=person(x,z,rng()*TAU)
+    const g=person(x,z,rng()*TAU,true)
     if(kind==='lie'){g.rotation.set(-Math.PI/2,0,0,'YXZ');g.rotation.y=rng()*TAU;g.position.y=.15}
     if(kind!=='swim'){
       const towel=new T.Mesh(new T.PlaneGeometry(.95,1.9).rotateX(-Math.PI/2),new T.MeshLambertMaterial({color:towelColors[i%6]}))

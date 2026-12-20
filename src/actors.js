@@ -226,10 +226,12 @@ function head(g, id, skin, hair, longHair) {
   }
 }
 
-function torso(g, id, skin, slim, shirt, shorts) {
+// swim: bare chest for broad builds, a one-piece swimsuit for slim ones.
+function torso(g, id, skin, slim, shirt, shorts, swim = false) {
+  if (swim) shirt = slim ? shorts : skin
   const shoulder = slim ? .17 : .208, waist = slim ? .136 : .154
   const tank = id % 5 !== 2
-  const rib = id === 0 ? 0x08777e : shorts
+  const rib = swim && !slim ? skin : id === 0 ? 0x08777e : shorts
   const contrast = shirt === white ? navy : white
   g.loft(skin, [[1.43, .079, .066], [1.583, .059, .055]])
   g.loft((i, j) => {
@@ -244,8 +246,8 @@ function torso(g, id, skin, slim, shirt, shorts) {
     [1.327, shoulder, .136], [1.427, shoulder, .111], [1.466, shoulder * .84, .09],
     [1.493, .089, .079]
   ])
-  g.loft(contrast, [[1.478, .125, .087], [1.499, .086, .079]])
-  if (id === 0 || id === 3) {
+  if (!swim) g.loft(contrast, [[1.478, .125, .087], [1.499, .086, .079]])
+  if (!swim && (id === 0 || id === 3)) {
     // Surface-conforming print, with the back correctly oriented from behind.
     for (const d of [-1, 1]) {
       const print = (x, y) => [d * x, y, d * (.139 - (y > 1.327 ?
@@ -262,14 +264,14 @@ function torso(g, id, skin, slim, shirt, shorts) {
   }
 }
 
-function buildPerson(id, slim, armX, hipX) {
+function buildPerson(id, slim, armX, hipX, swim = false) {
   const g = new Shapes(true)
   const skin = skinTones[id % skinTones.length], hair = hairTones[(id * 3) % hairTones.length]
   const [shirt, shorts] = outfits[id % outfits.length]
   g.joint = 0
   g.loft(shorts, [[.822, hipX + .076, .116], [.903, hipX + .093, .128], [.988, .162, .108]])
   g.joint = 1
-  torso(g, id, skin, slim, shirt, shorts)
+  torso(g, id, skin, slim, shirt, shorts, swim)
   g.joint = 2
   head(g, id, skin, hair, slim && id % 3 !== 2)
   for (const s of [-1, 1]) {
@@ -346,15 +348,17 @@ function makeRig(mesh, armX, hipX) {
  * Crea una persona con esqueleto animado. Las semillas 0-3 son fijas
  * (0 = jugador, 3 = rival); el resto varía ropa, piel y pelo.
  * @param {number} [seed]
+ * @param {{swim?:boolean}} [options] swim: ropa de baño
  */
-export function createPerson(seed = 0) {
+export function createPerson(seed = 0, { swim = false } = {}) {
   const n = Math.abs(seed | 0)
   const id = n < 4 ? n : 4 + (n - 4) % 24
   const slim = id % 4 === 1 || id % 4 === 2
   const armX = slim ? .18 : .221, hipX = slim ? .104 : .098
-  if (!people.has(id)) people.set(id, buildPerson(id, slim, armX, hipX))
+  const key = id + (swim ? 's' : '')
+  if (!people.has(key)) people.set(key, buildPerson(id, slim, armX, hipX, swim))
   const actor = new THREE.Group()
-  const mesh = new THREE.SkinnedMesh(people.get(id), fabric)
+  const mesh = new THREE.SkinnedMesh(people.get(key), fabric)
   const shadow = new THREE.Mesh(footShadow, shade)
   const { hips, back, neck, limbs } = makeRig(mesh, armX, hipX)
   if (id !== 0 && id !== 3) mesh.scale.setScalar((slim ? .9 : .96) + (id * 11 % 10) * .009)
