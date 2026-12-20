@@ -10,39 +10,84 @@
  */
 import * as T from 'three'
 import {mix,paint,random,TAU} from './shapes.js'
+import {branch,canopyCards} from './foliage.js'
 
 export const ivory=0xfff6df,wood=0x9b5931,teak=0xc6884b,iron=0x35565c
 export const fabric=[0xf5544a,0x04afbc,0xffbb27,0xfb7b54,0x408ae1,0x09ae94]
 export const green=[0x367739,0x488b37,0x308053,0x96bd41,0x5ba344,0x26724b]
-/** Palmera datilera curvada. `fine` añade hojas y segmentos para los bloques cercanos. */
+// Fronda pinnada. Tres vértices por sección siguen el raquis y la caída
+// de ambos lados. Los foliolos comparten la textura de foliage.js.
+function frond(b,root,a,span,rise,drop,color,seg,rnd){
+  const [x,y,z]=root
+  const s=Math.sin(a),c=Math.cos(a),f=b.foliage
+  const width=.53+span*.064, tint=new T.Color(color)
+  const first=(f?.pos.length??0)/3
+  const axis=t=>[x+s*span*t,y+rise*t-drop*t*t,z+c*span*t]
+  const lean=Math.sin(a*7)*.22
+  for(let i=0;i<=seg;i++){
+    const t=i/seg,p=axis(t),gradient=(drop*2*t-rise)/span
+    const noise=i?[rnd(),rnd(),rnd(),rnd()]:[.5,.5,.5,.5]
+    for(const k of [-1,0,1]){
+      const lateral=k*width*(.96+noise[k+1]*.08)
+      const fall=Math.abs(lateral)*(.29+.29*noise[3]+k*lean)
+      const X=p[0]+c*lateral,Y=p[1]-fall,Z=p[2]-s*lateral
+      if(!f)continue
+      const shade=(.48+.58*Math.sqrt(t))*(.81+.12*Math.abs(k)+.19*noise[1])
+      const nx=s*gradient+c*k*.5,nz=c*gradient-s*k*.5,n=Math.hypot(nx,nz,1)
+      f.pos.push(X,Y,Z)
+      f.norm.push(nx/n,1/n,nz/n)
+      f.rgb.push(tint.r*shade,tint.g*shade,tint.b*shade)
+      f.uv.push(.875+k*.124,.005+t*.99)
+      if(i&&k!==1){
+        const j=first+3*(i-1)+k+1
+        f.indices.push(j,j+3,j+4,j,j+4,j+1)
+      }
+    }
+    if(!f&&i){
+      const offset=width*.6*Math.sin(Math.PI*t)
+      b.face(0x50723c,axis((i-1)/seg),[p[0]+c*offset,p[1]-.14,p[2]-s*offset],
+        p,[p[0]-c*offset,p[1]-.14,p[2]+s*offset])
+    }
+  }
+  branch(b,0x92834c,[[...root,.059,.61],[...axis(.115),.04,.89],[...axis(.235),.013]],4)
+}
+
+/** Palmera de estípite arqueado, bases podadas y corona de hojas pinnadas. */
 export function palm(b,x,z,h,rnd,fine=true){
   const bend=(rnd()-.5)*h*.32,bendZ=(rnd()-.5)*h*.22
   const root=t=>[x+bend*t*t,h*t,z+bendZ*t*t]
   const n=fine?Math.ceil(h/.42):4
-  for(let i=0;i<n;i++){
-    const r=(.24-.08*i/n)*(i===0?1.26:1)
-    b.pole([0x98603b,0x9e6643,0xa8754a,0x875639][Math.floor(rnd()*4)],root(i/n),root((i+1)/n),r,r*(fine?1.16:.97),7)
+  const rings=[[x,-.06,z,.32,.72]]
+  for(let i=1;i<=n;i++){
+    const t=i/n
+    const r=.209+.076*Math.exp(-t*14)+.087*t**16+.019*rnd()
+    if(fine)rings.push([...root(t-.024/h),r*.946,.75])
+    rings.push([...root(t),r,.99])
   }
-  const [X,Y,Z]=root(1)
-  b.oval(0x765122,X,Y-.1,Z,.48,.65,.49)
+  branch(b.bark??b,0x9a8069,rings,fine?12:7)
+  const origin=root(1),[X,Y,Z]=origin
+  b.oval(0x66573c,X,Y-.1,Z,.39,.61,.41)
+  const leaf=random(Math.round((x*944+z*79+h*131)*186))
+  const scale=Math.min(1.09,h/6.3)
+  // Bases secas en espiral bajo la corona, de tonos desiguales tras la poda.
+  if(fine)for(let k=0;k<55;k++){
+    const a=2.4*k,r=.315+leaf()*.09
+    const p=root(1-(1.26-.022*k)/h)
+    const tip=[p[0]+r*Math.sin(a),p[1]+.175+leaf()*.084,p[2]+r*Math.cos(a)]
+    branch(b,[0x86724f,0x745a3b,0x94805b][k%3],[[...p,.115,.61],[...tip,.046]],4)
+  }
   for(let k=0;k<(fine?23:14);k++){
-    const a=2.4*k+rnd()*.15,s=Math.sin(a),c=Math.cos(a)
-    const span=(k<15?3+rnd()*1.35:1.55+rnd()*1.7)*Math.min(h/5,1.12)
-    const reach=1.8+rnd()*.58
-    const down=k<7?3.9:k<15?2.45:1.02
-    const col = green[(k+Math.floor(rnd()*3))%green.length]
-    const pt=(t,w=0,dy=0)=>[X+s*t*span+c*w,Y+reach*t-down*t*t+dy,Z+c*t*span-s*w]
-    const seg=fine?12:5
-    for(let i=0;i<seg;i++){
-      const t=i/seg, u=(i+1)/seg
-      const w=.41*Math.pow(Math.sin(Math.PI*(t+.04)),.65)
-      for(const sign of [-1,1]){
-        const tip=pt(u+.031,sign*w,-w*(.5+rnd()*.36))
-        const foot=pt(t+.048,sign*w*(.83+rnd()*.21),-w*.51)
-        b.face(col,pt(t),pt(u),tip,foot)
-        if(fine&&i>1&&i<10)b.face(col,foot,pt(t+.06,sign*w*1.25,-w*1.12),tip)
-      }
-    }
+    const a=2.4*k+rnd()*.29,t=k/(fine?22:13)
+    const span=(2.72+1.24*rnd()+1.04*Math.sin(t*Math.PI)-2*t**4)*scale
+    const rise=(1.61+2.35*t+rnd()*.86)*scale
+    const drop=(4.4-3.1*t+leaf()*.65)*scale
+    const palette=t<.21?[0xb3a47d,0xc0ad76,0xb6b799]:[0xafccad,0xb6d5bd,0xcde3ae]
+    frond(b,origin,a,span,rise,drop,palette[Math.floor(rnd()*3)],fine?12:5,rnd)
+  }
+  if(fine)for(let k=0;k<6;k++){
+    const a=k*2.4
+    frond(b,origin,a,1.42+leaf()*.72,1.28,3.37+leaf()*.67,0xd39861,9,leaf)
+    frond(b,origin,a+.6,.63+leaf()*1.23,4.12,.84+leaf(),0xe2e8a9,9,leaf)
   }
 }
 
@@ -141,13 +186,22 @@ export function fenceAlong(b,f,x0,x1,fine,skip=()=>false){
   }
 }
 
-// Mediterranean dune scrub: dry grass with lilac flowers.
+/** Mata de duna con brotes de alhelí de mar en espigas cortas. */
 export function lavender(b,x,z,rng){
+  const seed=random(Math.round(x*1072+z*947))
   for(let k=0;k<5;k++){
-    const a=rng()*TAU,r=rng()*.32
-    b.oval(rng()<.5?0xa98ccc:0xbca2d9,x+Math.sin(a)*r,.18+rng()*.14,z+Math.cos(a)*r,.07,.06,.07)
+    const a=rng()*TAU,r=rng()*.26
+    const color=rng()<.5?0x997bb2:0xb49ac5
+    const tip=[x+Math.sin(a)*r,.17+rng()*.16,z+Math.cos(a)*r]
+    branch(b,0x88895d,[[x,.005,z,.009],[...tip,.005]],3)
+    for(let i=0;i<5;i++){
+      const X=tip[0]+.018*Math.cos(i*2.4),Y=tip[1]+i*.015,Z=tip[2]+.018*Math.sin(i*2.4)
+      b.face(color,[X-.025,Y,Z-.006],[X,Y+.034,Z+.013],[X+.028,Y,Z-.016],[X,Y-.018,Z-.012])
+    }
   }
-  b.oval(0x8c9a63,x,.09,z,.36,.13,.32,rng()*3)
+  const angle=rng()*3
+  if(b.foliage)canopyCards(b.foliage,0xc0bda5,[x,.075,z],[.28,.157,.29],'leaf',[x,-.08,z],seed)
+  else b.oval(0x8c9a63,x,.09,z,.36,.13,.32,angle)
 }
 
 // Extra nets further along the shore: rough timber posts and red-taped nets.
@@ -172,11 +226,19 @@ export function netTexture(){
   return t
 }
 
-/** Mata de hierba seca de duna. */
+/** Mata de duna de hojas finas, dobladas por el peso con la punta seca. */
 export function grass(b,x,z,rng,detail){
+  const shades=[0xa59d54,0x888b4b,0x959653,0xc7ae67,0x758650]
   for(let j=0;j<(detail?12:5);j++){
-    const a=rng()*TAU,r=rng()*.38
-    const X=x+Math.sin(a)*r,Z=z+Math.cos(a)*r,h=.16+rng()*.53
-    b.face([0xb6b14b,0x9aaf43,0x8e9141,0xd6bb62,0x6a9850][j%5],[X,.02,Z],[X+.05,.02,Z+.065],[X+Math.sin(a)*.32,h,Z+Math.cos(a)*.29])
+    const a=rng()*TAU,r=rng()*.32
+    const X=x+Math.sin(a)*r,Z=z+Math.cos(a)*r,h=.136+rng()*.44
+    for(let i=0;i<(detail?2:1);i++){
+      const th=a+i*.76,s=Math.sin(th),c=Math.cos(th)
+      const H=h*(1-.28*i),w=detail?.014:.027
+      const mx=X+s*H*.24,mz=Z+c*H*.24
+      const p=[mx-c*w*.63,H*.7,mz+s*w*.63],q=[mx+c*w*.63,H*.7,mz-s*w*.63]
+      b.face(shades[(i+j)%5],[X-c*w,.012,Z+s*w],[X+c*w,.012,Z-s*w],q,p)
+      b.face(shades[(i+j+3)%5],p,q,[X+s*H*.69,H,Z+c*H*.69])
+    }
   }
 }

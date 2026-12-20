@@ -9,10 +9,12 @@
  */
 import * as T from 'three'
 import {Batch,random,paint,label,TAU} from './shapes.js'
-import {walkZ,inside,roadWidth,segmentDistance,parkCar,spawn} from './geography.js'
-import {asphalt,panot,stucco,lawn} from './surfaces.js'
-import {tree,bins,rooftop,parkedCars} from './cityprops.js'
-import {foliageMaterial} from './foliage.js'
+import {walkZ,inside,roadWidth,segmentDistance} from './geography.js'
+import {asphalt,panot,stucco,lawn,bark} from './surfaces.js'
+import {road,strip} from './streets.js'
+import {tree,rooftop} from './cityprops.js'
+import {palm} from './props.js'
+import {foliageMaterial,hedge} from './foliage.js'
 
 function facade(){
   const map=paint(768,512,(g,w,h)=>{
@@ -110,76 +112,6 @@ function building(b,f,o){
   if(o.floors>1)rooftop(b,o,p,h,rng)
 }
 
-function strip(b,a,d,w,c,h,off=0){
-  const [x,z]=a,[X,Z]=d,dist=Math.hypot(X-x,Z-z)
-  if(dist<.01)return
-  const dx=(z-Z)/dist,dz=(X-x)/dist
-  const pt=(A,B,u)=>[A+dx*(off+u),h,B+dz*(off+u)]
-  b.face(c,pt(x,z,-w/2),pt(x,z,w/2),pt(X,Z,w/2),pt(X,Z,-w/2))
-}
-/**
- * Calle de OSM: calzada (Batch `tar`), aceras de panot (`pave`) y marcas
- * viales, farolas y árboles (`b`).
- */
-function road(b,r,solids,tar,pave){
-  const {p,type}=r,w=roadWidth(type),rng=random(r.id)
-  const rail=type==='rail',drive=w>=4.5,roadway=drive||type==='service'
-  const color=rail?0xa29580:roadway?0x6b6d71:type==='cycleway'?0xb8775a:0xd9d2c4
-  const surface=rail||type==='cycleway'?b:roadway?tar:pave
-  const y=rail?.044:roadway?.016:.002
-  for(let k=1;k<p.length;k++){
-    const a=p[k-1],d=p[k],x=d[0],z=d[1],dx=d[0]-a[0],dz=d[1]-a[1]
-    if(z>walkZ(x)-2&&a[1]>walkZ(a[0])-2)continue
-    const len=Math.hypot(dx,dz)
-    if(len<.03)continue
-    if(rail){
-      strip(b,a,d,3,color,.012)
-      for(const sign of [-1,1])strip(b,a,d,.13,0x505054,y,.85*sign)
-      continue
-    }
-    if(drive){
-      strip(pave,a,d,w+2.8,0xcfccc4,-.017)
-      for(const [cx,cz] of [a,d]){
-        for(let j=0;j<10;j++){
-          const edge=t=>[cx+(w/2+1.4)*Math.sin(t),-.017,cz+(w/2+1.4)*Math.cos(t)]
-          pave.face(0xcfccc4,[cx,-.017,cz],edge(j*TAU/10),edge((j+1)*TAU/10))
-        }
-      }
-    }
-    strip(surface,a,d,w,color,y)
-    if(k<p.length-1||drive){
-      for(let j=0;j<8;j++){
-        const theta=j*TAU/8,edge=t=>[x+w*.5*Math.sin(t),y,z+w*.5*Math.cos(t)]
-        surface.face(color,[x,y,z],edge(theta),edge(theta+TAU/8))
-      }
-    }
-    if(!drive||len<6)continue
-    const fx=dx/len,fz=dz/len
-    const point=(v,t=0)=>[a[0]+fx*v-fz*t,a[1]+fz*v+fx*t]
-    if(w>5.5){
-      for(let v=2.8;v+1.6<len;v+=5)strip(b,point(v),point(v+1.65),.115,0xf5eedd,.023)
-      for(const side of [-1,1])strip(b,point(2),point(len-2),.083,0xf9ebcc,.022,(w*.5-.25)*side)
-    }
-    if(len>17&&k===1){
-      for(let t=-w*.5+.7;t<w*.5-.3;t+=.78)strip(b,point(3.2,t),point(5.2,t),.37,0xf5f2e5,.026)
-    }
-    const binSide=w>=5.2&&len>30&&rng()<.7?bins(b,point,len,w,rng,solids,fx,fz):0
-    // Cars parked in a line on the side without bins; not near the player's car or spawn.
-    const parking=['tertiary','secondary','primary'].includes(type)||type==='residential'&&rng()<.55
-    if(parking&&len>22)parkedCars(b,point,len,w,rng,solids,fx,fz,binSide?-binSide:(rng()<.5?-1:1),
-      (x,z)=>Math.hypot(x-parkCar.x,z-parkCar.z)<14||Math.hypot(x-spawn.x,z-spawn.z)<14||z>walkZ(x)-6)
-    for(let v=7;v<len-4;v+=12){
-      const side=rng()<.5?-1:1
-      const [tx,tz]=point(v,(w*.5+1)*side)
-      if(tz>-19&&Math.abs(tx)<25||solids.blocked(tx,tz,.5)||Math.hypot(tx-268,tz+951)<23)continue
-      if(rng()<.34){
-        b.cyl(0x415159,tx,2.47,tz,.087,4.92,.055,6)
-        b.box(0x42545a,tx,4.94,tz,.32,.13,1.3,Math.atan2(-fz,fx))
-      }else tree(b,tx,tz,3.9+rng()*3.5,rng)
-    }
-  }
-}
-
 function square(group,b){
   const rng=random(129)
   for(const [x,z] of [[266,-970],[257,-951],[262,-941],[272,-944],[280,-950],[276,-963]]){
@@ -230,17 +162,31 @@ export function buildCity(scene,geo,levels,solids){
     if(o.water)solids.insert(o.p,5,'water')
     cellFor(o.x,o.z).land.push(o)
   }
-  const sq=new Batch()
+  const sq=new Batch(),trunks=bark()
+  sq.bark=new Batch()
   if(foliageMaterial())sq.foliage=new Batch()
   square(scene,sq)
-  for(const [x,z] of [[-20,4],[32,1],[-29,3],[38,6],[-8,-17],[-17,-18.5],[-31,-24.5],[-48,-21.5],[-38,-15.5]]){
+  for(const [x,z] of [[-20,4],[32,1],[-29,3],[38,6]]){
     tree(sq,x,z,6,random(x))
   }
+  // Ribera de Sant Pere, OSM 22901576 y 22699489 (12/12/2026).
+  // Plaça del Mar, Street View hacia el oeste, junio de 2026. Alineación
+  // aproximada de palmeras en ambas aceras junto a las terrazas.
+  // Ayuntamiento, ficha 6518 y Catastro (plantas del 21/08/2026).
+  const row=new Batch(),rr=random(173)
+  row.bark=new Batch()
+  row.foliage=sq.foliage
+  for(const [x,z] of [[-6,-18.7],[-13,-26.2],[-18,-18],[-23,-25.3],[-32,-17.2],[-36,-24.7],[-47,-16.3],[-51,-23.9],[-62,-15.5],[-71,-23.2]]){
+    palm(row,x,z,6.65+rr()*3.5,rr,x>-38)
+    solids.box(x,z,.44,.44,0,6,'tree')
+  }
+  row.mesh(scene)
+  row.bark.mesh(scene,bark('palm'))
   for(let i=0;i<6;i++){
     const x=-14-i*8,z=-17.5+i*.53
     sq.box(0xc9a783,x,.21,z,3.8,.46,1.12,.062)
     for(let k=0;k<6;k++){
-      sq.oval([0x6a9c49,0x37804c,0x88aa3c][k%3],x-1.6+k*.61,.62,z,.61,.53,.58,.1*k)
+      hedge(sq,x-1.6+k*.61,.62,z,0xe3edcd,.59)
       for(let j=0;j<3;j++)sq.oval([0xf2506a,0xffcb43,0xf17e8e][i%3],x-1.6+k*.61+j*.08,1.01-.18*(j%2),z-.11-j*.14,.12,.125,.11)
     }
   }
@@ -257,7 +203,7 @@ export function buildCity(scene,geo,levels,solids){
       sq.box(0xdac0a0,tx,.175,tz,.89,.41,3,-.34)
       for(let j=0;j<7;j++){
         const d=j*.39-1.17
-        sq.oval([0x566e3b,0x679342,0x87a955][j%3],tx+d*.34,.57,tz-d*.94,.52,.5,.5,j)
+        hedge(sq,tx+d*.34,.57,tz-d*.94,0xacc79b,.52)
       }
     }
   }
@@ -278,10 +224,12 @@ export function buildCity(scene,geo,levels,solids){
     strip(sq,[266+a-7,-952+c+7],[266+a+7,-952+c-7],.042,0xbfab92,.021)
   }
   sq.mesh(scene)
+  sq.bark.mesh(scene,trunks)
   sq.foliage?.mesh(scene,foliageMaterial(),true,true)
   function generate(cell){
     const g=cell.group=new T.Group(),b=new Batch(),walls=new Batch(),ground=new Batch(),tar=new Batch(),pave=new Batch(),grass=new Batch()
     // Tree crowns as photo cards (foliage.js), drawn with their own material.
+    b.bark=ground.bark=new Batch()
     if(foliageMaterial())b.foliage=ground.foliage=new Batch()
     for(const o of cell.land){
       const rng=random(o.id)
@@ -300,6 +248,7 @@ export function buildCity(scene,geo,levels,solids){
     tar.mesh(g,tarMat,false,true)
     pave.mesh(g,paveMat,false,true)
     grass.mesh(g,lawnMat,false,true)
+    b.bark.mesh(g,trunks)
     b.foliage?.mesh(g,foliageMaterial(),true,true)
     walls.mesh(g,mat)
     scene.add(g)

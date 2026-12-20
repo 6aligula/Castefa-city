@@ -71,6 +71,18 @@ export function surface(material, key, {body = '', space = 'world', set = null, 
     // vc: vertex colour before texturing; tMask limits where the texture acts.
     let color = `#include <color_fragment>\nvec3 vc = diffuseColor.rgb;\nfloat tMask = clamp(${mask}, 0., 1.);\n`
     if (tex) {
+      // En la ropa, proyectar en reposo fija el tejido al cuerpo, pero el
+      // relieve debe girar con cada hueso y con el modelo, también al correr.
+      if (!world) {
+        shader.vertexShader = 'varying mat3 sToView;\n' + shader.vertexShader.replace('#include <begin_vertex>', `
+          #include <begin_vertex>
+          sToView = normalMatrix;
+          #ifdef USE_SKINNING
+            sToView = normalMatrix * mat3(skinMatrix);
+          #endif
+        `)
+        frag += 'varying mat3 sToView;\n'
+      }
       Object.assign(shader.uniforms, {
         tMap: {value: tex.map}, tNor: {value: tex.normal}, tArm: {value: tex.arm},
         tMean: {value: tex.mean}, tScale: {value: scale}, tTint: {value: tint},
@@ -102,7 +114,8 @@ export function surface(material, key, {body = '', space = 'world', set = null, 
             nz = vec3(nz.xy + n.xy, abs(nz.z) * n.z);
             vec3 wn = normalize(nx.zyx * tw.x + ny.xzy * tw.y + nz.xyz * tw.z);
             // Back faces of double-sided meshes (palm fronds) face the other way.
-            normal = normalize((viewMatrix * vec4(wn, 0.)).xyz) * ${flip ? 'faceDirection' : '1.'};
+            vec3 reliefNormal = normalize(${world ? 'mat3(viewMatrix)' : 'sToView'} * wn) * ${flip ? 'faceDirection' : '1.'};
+            normal = normalize(mix(normal, reliefNormal, tMask));
           }`)
     }
     shader.fragmentShader = frag + shader.fragmentShader.replace('#include <color_fragment>', color + body)
@@ -291,4 +304,36 @@ export function sand(color) {
 /** Tablones de madera gastada (pasarelas, tarima de El Péndulo). */
 export function planks() {
   return surface(standard(), 'planks', {set: 'planks', scale: .5, tint: .7, bump: 1})
+}
+
+/** Relieve de corteza con variación de tono entre troncos y humedad en el pie. */
+export function bark(set='bark') {
+  return surface(standard({side:T.DoubleSide}), 'bark', {
+    set, scale:set==='palm'?.65:.86, tint:.62, bump:1.04, ao:.7, body:`
+    diffuseColor.rgb *= .74 + .26 * smoothstep(.0, .48, sPos.y);
+  `})
+}
+
+/** Sillería en coordenadas del edificio para que las juntas sigan sus ejes. */
+export function masonry() {
+  const mask='smoothstep(.19,.41,vc.r) * smoothstep(.12,.28,vc.g)'
+  return surface(standard({side:T.DoubleSide}), 'masonry', {
+    set:'stone', space:'object', scale:.32, tint:1, bump:1.08, ao:.72, mask, body:`
+    float patina = sFbm(sPos * vec3(.43,.29,.43));
+    float base = (1. - smoothstep(.0, 1.65, sPos.y)) * .34;
+    diffuseColor.rgb *= 1. - (.32*patina + base) * tMask;
+  `})
+}
+
+/** Losas de hormigón en patios y explanadas. Las juntas se atenúan en la lejanía. */
+export function paving() {
+  return surface(standard(), 'paving', {set:'concrete',scale:.31,tint:1,bump:.62,body:`
+    vec2 p = sPos.xz / vec2(.8,.48);
+    p.x += mod(floor(p.y),2.)*.5;
+    float fade = 1. - smoothstep(.04,.32,length(fwidth(sPos.xz)));
+    vec2 d = abs(fract(p)-.5);
+    float gap = smoothstep(.483,.499,max(d.x,d.y));
+    float tone = sHash(vec3(floor(p),8.))-.5;
+    diffuseColor.rgb *= .96 + (tone*.15-gap*.29)*fade + .18*(sFbm(sPos*.4)-.5);
+  `})
 }

@@ -9,6 +9,7 @@
  * 100 m que se ocultan lejos del jugador.
  */
 import * as T from 'three'
+import {bark} from './surfaces.js'
 import {canopyCards,foliageMaterial} from './foliage.js'
 import {Batch,random,mix,TAU} from './shapes.js'
 import {walkZ,shore,duneZ,courts} from './geography.js'
@@ -26,10 +27,11 @@ import {pendulo} from './places/pendulo.js'
 const ACCESS=[-11,-33,-55,-77,-99]
 
 export function buildBeach(scene, solids){
-  const rng=random(115), chunks=[]
+  const rng=random(115), chunks=[], trunks=bark('palm')
   for(let i=-11;i<11;i++){
     const x=i*100,near=Math.abs(x+50)<160
     const group=new T.Group(),b=new Batch()
+    b.bark=new Batch()
     if(foliageMaterial())b.foliage=new Batch()
     for(let j=x;j<x+100;j+=12.5){
       const zz=walkZ(j)
@@ -88,12 +90,15 @@ export function buildBeach(scene, solids){
       for(const s of [-1,1])ropeFence(b,[X+s*1,walkZ(X)+2.85],[X+s*1,duneZ(X)+.2],near,1.9)
     }
     b.mesh(group)
+    b.bark.mesh(group,trunks)
     b.foliage?.mesh(group,foliageMaterial(),true,true)
     chunks.push({x:x+50,group})
     scene.add(group)
   }
   const b=new Batch(),group=new T.Group()
   scene.add(group)
+  b.bark=new Batch()
+  if(foliageMaterial())b.foliage=new Batch()
   pendulo(group,b,solids,rng)
   for(const court of courts)solids.box(court.x,court.z,.13,9.1,0,2.5,'net')
   for(const x of [-10.8,-33,-55,-77]){
@@ -151,6 +156,8 @@ export function buildBeach(scene, solids){
     b.oval([0xdd5736,0xf2ab27,0xe88962][i],x,.06,z,.13,.06,.105)
   }
   b.mesh(group)
+  b.bark.mesh(group,trunks)
+  b.foliage?.mesh(group,foliageMaterial(),true,true)
   return (x,z)=>{
     group.visible=Math.abs(x)<380&&z>-245
     for(const c of chunks)c.group.visible=Math.abs(x-c.x)<315&&z>-235

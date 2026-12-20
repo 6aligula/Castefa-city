@@ -6,9 +6,9 @@
  * escribe en un Batch; las colisiones se insertan una sola vez aunque el
  * bloque de ciudad se regenere.
  */
-import {TAU} from './shapes.js'
+import {TAU, random} from './shapes.js'
 import {inside} from './geography.js'
-import {canopyCards} from './foliage.js'
+import {branch, canopyCards} from './foliage.js'
 
 /**
  * Azotea transitable: caseta de escalera, aparatos de aire acondicionado,
@@ -59,47 +59,69 @@ export function rooftop(b,o,p,h,rng){
 }
 
 /**
- * Árbol urbano. El 44 % son pinos piñoneros (Pinus pinea), muy comunes en
- * Castelldefels: tronco alto, inclinado y desnudo, y copa plana en parasol.
- * El resto son árboles de calle de copa redondeada (plátanos, tipuanas).
+ * Árbol urbano con ramas de sección variable, acículas en estratos en el
+ * pino piñonero y brotes altos en los árboles de hoja ancha. Los detalles
+ * usan su propia semilla para no desplazar otros objetos del mismo bloque.
  */
 export function tree(b,x,z,h,rng){
-  const pine=rng()<.44
-  if(pine){
-    const lx=(rng()-.5)*h*.22,lz=(rng()-.5)*h*.22,top=[x+lx,h*.78,z+lz]
-    b.pole(0x8a5a3c,[x,0,z],top,.2,.13,7)
-    for(const k of [0,1,2]){
-      const a=rng()*TAU,end=[top[0]+Math.cos(a)*h*.18,top[1]+h*.07,top[2]+Math.sin(a)*h*.18]
-      b.pole(0x7a4f35,top,end,.08,.05,5)
-    }
-    const greens=[0x3f6e3c,0x4a7a3f,0x355f36,0x56843f]
-    const crown=[top[0],top[1]+h*.1,top[2]]
-    for(let j=0;j<9;j++){
-      const a=j*2.4+rng()*.5,d=j?h*(.12+rng()*.2):0
-      const c=[top[0]+d*Math.cos(a),top[1]+h*(.1+rng()*.06)-d*.15,top[2]+d*Math.sin(a)]
-      const r=[h*(.17+rng()*.06),h*.07,h*(.16+rng()*.06)]
-      if(b.foliage){
-        // Dark core so the crown never looks hollow, then photo tufts around it.
-        if(j<3)b.oval(0x2c4a2a,c[0],c[1]-r[1]*.3,c[2],r[0]*.6,r[1]*.6,r[2]*.6,a,0,0,1)
-        canopyCards(b.foliage,[0xe4f0dc,0xd2e2c8,0xc4d6bc][j%3],c,r,'pine',crown,rng)
-      }else b.oval(greens[j%4],c[0],c[1],c[2],r[0],r[1],r[2],a,0,0,1)
-    }
-    return
+  const pine=rng()<.44, bark=b.bark??b
+  const local=random(Math.round((x*941+z*953+h*79)*151))
+  const lx=((pine?rng:local)()-.5)*h*(pine?.22:.088)
+  const lz=((pine?rng:local)()-.5)*h*(pine?.22:.088)
+  const tx=x+lx,tz=z+lz
+  const fork=h*(pine?.56+local()*.097:.38+local()*.094)
+  const girth=(pine?.175:.145)*(.77+h*.047)*(.9+.15*local())
+  const wood=pine?[0x765741,0x80624b,0x6d5647]:[0x978575,0x897362,0xa4917d]
+  const tone=wood[Math.floor(local()*3)]
+  const kink=(local()-.5)*.24
+  branch(bark,tone,[
+    [x,-.056,z,girth*1.52,.62],[x,.13,z,girth*1.18,.79],
+    [x+lx*.11,.48,z+lz*.11,girth],
+    [x+lx*.48+kink,fork*.58,z+lz*.48-kink,girth*.93],
+    [tx,fork,tz,girth*.75,.89],[tx,fork+h*.095,tz,girth*.48,.74],
+    [tx,h*.81,tz,.018,.58]
+  ],9)
+
+  const phase=local()*TAU
+  const forks=[]
+  for(let k=0;k<3;k++){
+    const a=phase+k*TAU/3+(rng()-.5)*.69
+    const u=Math.cos(a),v=Math.sin(a),d=h*(pine?.155:.13)
+    const end=[tx+u*d,h*(pine?.735:.61)+h*local()*.05,tz+v*d]
+    forks.push(end)
+    branch(bark,tone,[
+      [tx,fork+h*.034*k,tz,girth*.53,.76],
+      [tx+u*d*.44,fork+h*(pine?.09:.123),tz+v*d*.44,girth*.43,.87],
+      [...end,girth*.26,.71]
+    ],5)
   }
-  b.pole(0x8f6a4b,[x,0,z],[x,h*.45,z],.17,.13,6)
-  for(const k of [0,1,2]){
-    const a=k*2.1+rng(),end=[x+Math.cos(a)*h*.16,h*.62,z+Math.sin(a)*h*.16]
-    b.pole(0x86624a,[x,h*.42,z],end,.08,.05,5)
-  }
-  const greens=[0x7ea648,0x6d9a43,0x8fb24f,0x5f8f3e]
-  const crown=[x,h*.74,z]
-  for(let j=0;j<7;j++){
-    const a=j*2.4+rng()*.4,d=j?h*(.14+rng()*.1):0,y=h*(.7+(j%3)*.06+rng()*.05)
-    const c=[x+d*Math.cos(a),y,z+d*Math.sin(a)],r=[h*(.17+rng()*.05),h*(.15+rng()*.05),h*(.17+rng()*.05)]
-    if(b.foliage){
-      if(j<2)b.oval(0x3d5a2c,c[0],c[1],c[2],r[0]*.62,r[1]*.62,r[2]*.62,a,.1,.05,1)
-      canopyCards(b.foliage,[0xffffff,0xeef6e2,0xdce8cc][j%3],c,r,'leaf',crown,rng)
-    }else b.oval(greens[(j+Math.floor(rng()*2))%4],c[0],c[1],c[2],r[0],r[1],r[2],a,.1,.05,1)
+
+  const count=pine?9:7
+  const green=pine?[0xfff9d1,0xf3ffd9,0xf3f7de]:[0xd7e9c4,0xeaf0c8,0xdaeecb]
+  const kind=pine?'pine':'leaf'
+  const center=[tx,h*(pine?.845:.755),tz]
+  for(let j=0;j<count;j++){
+    const a=2.4*j+phase+rng()*.49
+    const u=Math.cos(a),v=Math.sin(a)
+    const d=j?h*(pine?.15+rng()*.18:.1+rng()*.143):0
+    const height=pine?h*(.963+rng()*.084)-d*.68:h*(.695+(j%3)*.07+rng()*.039)
+    const c=[tx+d*u,height,tz+d*v]
+    const r=[h*(.163+rng()*.056),h*(pine?.094+local()*.047:.146+rng()*.058),h*(.162+rng()*.046)]
+    // Cada brote nace en la rama secundaria más próxima.
+    const start=j?forks.reduce((p,q)=>(p[0]-q[0])*u+(p[2]-q[2])*v>0?p:q):[tx,h*.79,tz]
+    const elbow=[start[0]*.37+c[0]*.63, start[1]*.64+c[1]*.36, start[2]*.37+c[2]*.63]
+    branch(bark,tone,[[...start,.051,.77],[...elbow,.032,.7],[...c,.009,.62]],4)
+    if(!b.foliage){
+      const fallback=pine?0x4d7041:rng()<.5?0x769843:0x709247
+      b.oval(fallback,...c,...r,a,.12,0,1)
+      continue
+    }
+    const color=green[j%3]
+    canopyCards(b.foliage,color,c,r,kind,center,rng)
+    const side=local()>.5?-1:1
+    const small=[c[0]+h*(.062*u-.077*v*side),c[1]+h*(local()*.13-.075),c[2]+h*(.062*v+.077*u*side)]
+    branch(bark,tone,[[...elbow,.027,.75],[...small,.006,.65]],3)
+    canopyCards(b.foliage,color,small,[r[0]*.68,r[1]*.83,r[2]*.65],kind,center,local,3)
   }
 }
 // Bins are inserted once into the collision grid even if a cell is rebuilt.

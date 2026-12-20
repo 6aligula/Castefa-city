@@ -1,7 +1,7 @@
 Castefa City · Recursos fotográficos
 
 Todos de Poly Haven (https://polyhaven.com), licencia CC0 1.0 (dominio
-público). Descargados en diciembre de 2026 a 1K y recomprimidos.
+público). Descargados en diciembre de 2026 a 1K salvo donde se indica.
 
 Cielos (sky/)
   day.jpg, day.hdr    kloofendal_48d_partly_cloudy_puresky
@@ -16,6 +16,9 @@ Texturas (tex/): color, normales OpenGL (-nor) y AO/rugosidad/metal (-arm)
   grass     leafy_grass
   concrete  brushed_concrete
   hillside  aerial_grass_rock (laderas del Garraf)
+  bark      pine_bark (https://polyhaven.com/a/pine_bark)
+  palm      palm_bark (https://polyhaven.com/a/palm_bark)
+  stone     stone_brick_wall_001 (https://polyhaven.com/a/stone_brick_wall_001)
   jersey    cotton_jersey (ropa de los personajes, a 512 px)
 
 Ramitas para el follaje (tex/), de ambientCG (https://ambientcg.com),

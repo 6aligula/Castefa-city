@@ -10,7 +10,7 @@ import {Batch,random,mix,TAU} from './shapes.js'
 import {walkZ,shore,duneZ} from './geography.js'
 import {daylight} from './daylight.js'
 import {createSky} from './sky.js'
-import {sand as sandSurface, surface} from './surfaces.js'
+import {sand as sandSurface, surface, paving} from './surfaces.js'
 
 function noiseMap(){
   const data = new Uint8Array(512*512), rnd=random(27)
@@ -265,8 +265,9 @@ export function createCoast(scene, renderer, skies){
   const dunes=new Batch()
   shoreStrip(dunes,x=>walkZ(x)+2.4,x=>duneZ(x)+.7*Math.sin(x*.61)+.9*Math.sin(x*.19),0xffffff,.006)
   dunes.mesh(scene,sandSurface('#d9c497'),false,true)
-  const land=new Batch()
-  shoreStrip(land,()=>-1900,x=>walkZ(x)-3,0xd4cdad,-.05)
+  const land=new Batch(),base=new Batch()
+  shoreStrip(base,()=>-1900,x=>walkZ(x)-3,0xbfb9aa,-.05)
+  base.mesh(scene,paving(),false,true)
   promenade(land)
   shoreStrip(land,x=>shore(x)-2.7,x=>shore(x)+1,0xe2bc81,.006)
   land.mesh(scene,undefined,false,true)

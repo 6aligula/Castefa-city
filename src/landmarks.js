@@ -5,6 +5,7 @@
  * edificio cita su fuente; vuelve a consultarla antes de cambiarlo. Los
  * lugares nuevos van en src/places/.
  */
+import { masonry } from './surfaces.js'
 import { Group } from 'three'
 import { Batch, label, random, TAU } from './shapes.js'
 
@@ -296,7 +297,9 @@ export function addLandmarks(scene, solids) {
       solids.box(x + u*cos(angle) + v*sin(angle), z - u*sin(angle) + v*cos(angle), w,d,angle+turn,h)
     }
     build({ b, group, block })
-    b.mesh(group)
+    // Piedra de los muros históricos. Referencias de Campaners y Patrimoni
+    // citadas arriba, consultadas el 19/12/2026. Se conserva el plano OSM.
+    b.mesh(group,build===townHall ? undefined : masonry())
     scene.add(group)
   }
   place('Castell de Castelldefels',323,-1187,-.34,castle)
