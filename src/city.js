@@ -9,9 +9,9 @@
  */
 import * as T from 'three'
 import {Batch,random,paint,label,TAU} from './shapes.js'
-import {walkZ,inside,roadWidth,segmentDistance} from './geography.js'
+import {walkZ,inside,roadWidth,segmentDistance,parkCar,spawn} from './geography.js'
 import {asphalt,panot,stucco,lawn} from './surfaces.js'
-import {tree,bins,rooftop} from './cityprops.js'
+import {tree,bins,rooftop,parkedCars} from './cityprops.js'
 
 function facade(){
   const map=paint(768,512,(g,w,h)=>{
@@ -162,7 +162,11 @@ function road(b,r,solids,tar,pave){
     if(len>17&&k===1){
       for(let t=-w*.5+.7;t<w*.5-.3;t+=.78)strip(b,point(3.2,t),point(5.2,t),.37,0xf5f2e5,.026)
     }
-    if(w>=5.2&&len>30&&rng()<.7)bins(b,point,len,w,rng,solids,fx,fz)
+    const binSide=w>=5.2&&len>30&&rng()<.7?bins(b,point,len,w,rng,solids,fx,fz):0
+    // Cars parked in a line on the side without bins; not near the player's car or spawn.
+    const parking=['tertiary','secondary','primary'].includes(type)||type==='residential'&&rng()<.55
+    if(parking&&len>22)parkedCars(b,point,len,w,rng,solids,fx,fz,binSide?-binSide:(rng()<.5?-1:1),
+      (x,z)=>Math.hypot(x-parkCar.x,z-parkCar.z)<14||Math.hypot(x-spawn.x,z-spawn.z)<14||z>walkZ(x)-6)
     for(let v=7;v<len-4;v+=12){
       const side=rng()<.5?-1:1
       const [tx,tz]=point(v,(w*.5+1)*side)

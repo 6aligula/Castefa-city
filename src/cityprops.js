@@ -113,5 +113,41 @@ export function bins(b,point,len,w,rng,solids,fx,fz){
   b.oval(0x357a3c,x,1.55,z,.55,.25,.55)
   const key=Math.round(x*10)+','+Math.round(z*10)
   if(!placedBins.has(key)){placedBins.add(key);solids.box(x,z,1.4,1.4,0,1.6,'bin')}
+  return side
 }
 
+
+const placedCars = new Set()
+const parkedTints = [0xb9bcbf, 0x2d3440, 0xf1f0ea, 0x8a1f24, 0x3c5f86, 0x1f2124, 0x6f7a72, 0xc9b48a]
+/**
+ * Fila de coches aparcados en cordón junto al bordillo, en el lado `side`.
+ * Geometría baja (cajas) dentro del Batch para no sumar draw calls; los
+ * conducibles están en actors/car.js. Bloquean el paso como un sólido.
+ * @param {(v:number,t?:number)=>[number,number]} point v a lo largo del eje, t lateral
+ * @param {(x:number,z:number)=>boolean} [skip] huecos (vados, el coche del jugador)
+ */
+export function parkedCars(b, point, len, w, rng, solids, fx, fz, side, skip = () => false) {
+  const a = Math.atan2(-fz, fx), t = (w * .5 - .95) * side
+  for (let v = 8 + rng() * 3; v < len - 8; v += 4.9 + rng() * 1.4) {
+    if (rng() < .3) continue
+    const [x, z] = point(v, t)
+    if (skip(x, z)) continue
+    const tint = parkedTints[(rng() * parkedTints.length) | 0], glass = 0x2a3a44
+    const along = (d, l = 0) => [x + fx * d - fz * l, z + fz * d + fx * l]
+    b.box(tint, x, .55, z, 4.05, .58, 1.72, a)
+    // Cabin set back from the centre, with the windows as a slightly wider dark band.
+    const [cx, cz] = along(-.25)
+    b.box(tint, cx, 1.06, cz, 2.05, .46, 1.5, a)
+    b.box(glass, cx, 1.07, cz, 2.08, .36, 1.53, a)
+    b.box(0x22262a, x, .3, z, 4.12, .16, 1.76, a)
+    for (const d of [-1.3, 1.3]) for (const l of [-.78, .78]) {
+      const [X, Z] = along(d, l)
+      b.box(0x15181b, X, .31, Z, .62, .62, .22, a)
+    }
+    const [hx, hz] = along(2.03), [rx, rz] = along(-2.03)
+    b.box(0xf3efe0, hx, .62, hz, .04, .12, 1.3, a)
+    b.box(0xb3262a, rx, .66, rz, .04, .12, 1.3, a)
+    const key = Math.round(x * 10) + ',' + Math.round(z * 10)
+    if (!placedCars.has(key)) { placedCars.add(key); solids.box(x, z, 4.05, 1.72, a, 1.4, 'car') }
+  }
+}
