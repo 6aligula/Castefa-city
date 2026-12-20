@@ -132,6 +132,11 @@ try {
     await capture('llegada')
     await key('e')
     assert.equal(await page.locator('#match').isVisible(),true)
+    // [F-MUN-11] [F-HUD-05] La tarde puede empezar a otra hora con ?hora=HH:MM.
+    await page.goto(target+'?hora=19:50')
+    await page.locator('#loading').waitFor({state:'hidden',timeout:30000})
+    assert.equal(await page.locator('#clock').textContent(),'19:50')
+    await capture('atardecer')
   }
   assert.deepEqual(errors,[])
   console.log('OK',dir)

@@ -8,6 +8,7 @@
 import * as T from 'three'
 import {Batch,random,mix,TAU} from './shapes.js'
 import {walkZ,shore,duneZ} from './geography.js'
+import {daylight} from './daylight.js'
 
 function noiseMap(){
   const data = new Uint8Array(512*512), rnd=random(27)
@@ -21,6 +22,8 @@ function noiseMap(){
 const noise = `
 uniform sampler2D grain;
 uniform float time;
+uniform vec3 sunDir;
+uniform float dusk;
 float n(vec2 v){return texture2D(grain,v/512.).r;}
 float fbm(vec2 v){
   return n(v)*.52+n(v*2.15)*.27+n(v*4.2)*.14+n(v*8.6)*.07;
@@ -39,14 +42,18 @@ function makeSky(scene,uniforms){
     void main(){
       vec3 v=normalize(ray);
       float y=max(.001,v.y);
-      float sun=clamp(dot(v,normalize(vec3(-.41,.84,1.))),0.,1.);
+      float sun=clamp(dot(v,sunDir),0.,1.);
       vec3 blue=mix(vec3(.26,.72,.95), vec3(.035,.41,.81),smoothstep(.0,.6,y));
-      vec3 sky=mix(vec3(1.,.959,.86),blue,1.-exp(-y*10.));
+      blue=mix(blue,blue*vec3(.92,.9,1.)+vec3(.05,.02,.04),dusk);
+      // The horizon warms towards the setting sun.
+      vec3 horizon=mix(vec3(1.,.959,.86),mix(vec3(1.,.86,.72),vec3(1.,.7,.48),pow(sun,3.)),dusk);
+      vec3 sky=mix(horizon,blue,1.-exp(-y*(10.-4.*dusk)));
       vec2 uv= v.xz/(y+.045)*vec2(1.7,2.25)+vec2(time*.013,16.);
       float cumulus=fbm(uv)+.13*fbm(uv*5.);
       float cloud=smoothstep(.633,.77,cumulus)*smoothstep(.015,.115,y);
-      sky=mix(sky,mix(vec3(.96,.977,1.),vec3(1.,1.,.98),smoothstep(.65,.77,cumulus)),cloud*.89);
-      sky=mix(sky,vec3(1.,.92,.75),.36*pow(sun,7.)+.6*pow(sun,120.));
+      vec3 cloudTint=mix(vec3(1.),vec3(1.,.84,.74)+vec3(.1,.05,0.)*pow(sun,4.),dusk);
+      sky=mix(sky,mix(vec3(.96,.977,1.),vec3(1.,1.,.98),smoothstep(.65,.77,cumulus))*cloudTint,cloud*.89);
+      sky=mix(sky,mix(vec3(1.,.92,.75),vec3(1.,.74,.45),dusk),(.36+.25*dusk)*pow(sun,7.)+.6*pow(sun,120.));
       sky=mix(sky,vec3(1.,1.,.9), smoothstep(.9992,.9994,sun));
       gl_FragColor=vec4(sky,1.);
     }`
@@ -122,6 +129,8 @@ function makeWater(scene,uniforms){
         foam+=smoothstep(.88,1.,phase)*smoothstep(.4,.6,ripple)*(1.-smoothstep(1.,9.,z));
         col=mix(col,vec3(.97,1.,.98),clamp(foam+glint,0.,1.));
         col=mix(col,vec3(.975,.967,.896),smoothstep(185.,950.,z));
+        // Evening light warms the water.
+        col=mix(col,col*vec3(1.07,.92,.82)+vec3(.05,.02,0.),dusk*.7);
         gl_FragColor=vec4(col,1.);
       }
     `
@@ -167,7 +176,7 @@ function promenade(b){
  * @returns {(time:number, camera:import('three').Camera)=>void} actualización por fotograma
  */
 export function createCoast(scene, renderer){
-  const uniforms={time:{value:0},grain:{value:noiseMap()}}
+  const uniforms={time:{value:0},grain:{value:noiseMap()},sunDir:{value:new T.Vector3(-.2,.66,.74)},dusk:{value:0}}
   scene.background=new T.Color('#bfe8fb')
   scene.fog=new T.FogExp2('#fffaec',.0053)
   const sky=makeSky(scene,uniforms), ridge=hills(scene)
@@ -215,7 +224,14 @@ export function createCoast(scene, renderer){
     sky.position.copy(camera.position)
     ridge.position.set(camera.position.x*.94,0,camera.position.z*.94)
     const x=Math.round(camera.position.x/3)*3,z=Math.round(camera.position.z/3)*3
-    sun.position.set(x-16,52,z+59);sun.target.position.set(x,0,z)
+    // The sun sinks towards the west as the HUD clock runs (daylight.js).
+    const light=daylight(time)
+    uniforms.dusk.value=light.dusk
+    uniforms.sunDir.value.set(...light.dir)
+    sun.color.setRGB(...light.sun,T.SRGBColorSpace);sun.intensity=light.sunIntensity
+    hemi.color.setRGB(...light.sky,T.SRGBColorSpace);hemi.groundColor.setRGB(...light.ground,T.SRGBColorSpace);hemi.intensity=light.skyIntensity
+    scene.fog.color.setRGB(...light.fog,T.SRGBColorSpace)
+    sun.position.set(x+light.dir[0]*80,light.dir[1]*80,z+light.dir[2]*80);sun.target.position.set(x,0,z)
     gulls.forEach((g,i)=>{
       const a=time*.13+i*TAU/11
       g.rotation.set(.05*Math.cos(time*2+i),-a-.5,.2*Math.sin(i+time))

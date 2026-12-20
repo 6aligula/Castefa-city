@@ -24,6 +24,7 @@ fila. Cada fila dice cómo se comprueba:
 | F-MUN-07 | La plaza de l’Església, Santa Maria, el Ayuntamiento y el castillo se ven y se nombran | nav (destinos 3 y 4) |
 | F-MUN-09 | Texturas procedurales sin imágenes: asfalto con árido, aceras de panot, estuco de fachadas, tejido y piel de los personajes (`surfaces.js`) | visual `coche.jpg`, `plaza.jpg` |
 | F-MUN-10 | Pinos piñoneros y árboles de calle con ramas; personajes y coches con sombreado suave | visual |
+| F-MUN-11 | El sol baja hacia el oeste (tras el Garraf) de las 17:30 a las 20:00, y cielo, nubes, niebla, agua y luces se vuelven dorados | unit `daylight.test.js`, nav `atardecer.jpg` |
 | F-MUN-08 | El juego funciona sin conexión desde `Castefa-City.html`, sin peticiones externas | nav (modo sin conexión) |
 
 ## Física
@@ -66,6 +67,7 @@ fila. Cada fila dice cómo se comprueba:
 | F-HUD-01 | Minimapa, reloj, nombre de la zona y marcador de destino | nav |
 | F-HUD-02 | M abre el mapa de viaje rápido y sus destinos funcionan | nav |
 | F-HUD-03 | H oculta y recupera la interfaz | nav |
+| F-HUD-05 | `?hora=HH:MM` en la URL empieza la tarde a esa hora (17:30-20:00) | nav |
 | F-HUD-04 | Esc abre la pausa; «Volver a la playa» devuelve al inicio | nav |
 | F-AUD-01 | El sonido empieza desactivado y V o el botón lo activan | nav |
 | F-TAC-01 | En móvil: joystick, botón de acción y orientación horizontal | nav `--mobile` |

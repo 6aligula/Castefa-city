@@ -81,7 +81,9 @@ async function start(){
   car.rotation.y=parkCar.yaw
   scene.add(player,car)
   const sound=createSound(),radar=createRadar(geo,travel)
-  let time=0,mode='walk',overlay='',hidden=false,soundOn=false,noticeTimer
+  // ?hora=19:45 empieza la tarde a esa hora (17:30-20:00): útil para probar la luz.
+  const hour=/^(\d{1,2}):(\d{2})$/.exec(new URLSearchParams(location.search).get('hora')||'')
+  let time=hour?clamp((hour[1]*60+ +hour[2]-1050)*11,0,1649):0,mode='walk',overlay='',hidden=false,soundOn=false,noticeTimer
   const walker=createWalker(player.position),carState=createCarState(car.position,parkCar.yaw)
   const view=createFollowCamera(camera,solids)
   let yaw=0,pitch=.19,zoom=1,lookTimeout=0,lastEvent=0,landed=0
