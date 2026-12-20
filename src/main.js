@@ -36,6 +36,7 @@ import {clamp} from './shapes.js'
 import {createWalker,resetWalker,stepWalker,createCarState,stepCar,SURFACES} from './physics.js'
 import {createFollowCamera} from './camera.js'
 import {createWake} from './wake.js'
+import {createInput} from './input.js'
 
 const $=s=>document.getElementById(s)
 const lerpAngle=(x,y,k)=>x+Math.atan2(Math.sin(y-x),Math.cos(y-x))*k
@@ -89,8 +90,6 @@ async function start(){
   const view=createFollowCamera(camera,solids)
   let yaw=0,pitch=.19,zoom=1,lookTimeout=0,lastEvent=0,landed=0
   let pace=0,nearestStreet=0
-  const keys=new Set(),stick={x:0,z:0}
-  let pulse=false,drag=null,thumb=null
   const mobile=()=>window.matchMedia('(pointer:coarse)').matches
   const driving=()=>mode==='car'
   const focus=()=>driving()?car.position:player.position
@@ -109,7 +108,7 @@ async function start(){
   function changeMode(value){
     mode=value
     $('use').hidden=$('beacon').hidden=true
-    keys.clear();pulse=false;pace=0
+    input.release();pace=0
     resetWalker(walker);carState.v=carState.steer=0;carState.yaw=car.rotation.y
     view.snap()
     car.userData.driver.visible=driving()
@@ -126,9 +125,7 @@ async function start(){
   }
   function showOverlay(name){
     overlay=name
-    keys.clear();pulse=false;drag=null
-    stick.x=stick.z=0;thumb=null
-    $('stick').firstElementChild.style.transform=''
+    input.reset()
     $('menu').hidden=name!=='pause'
     $('mapScreen').hidden=name!=='map'
     $('hud').hidden=!!name||hidden
@@ -202,53 +199,27 @@ async function start(){
   $('leave').onclick=leaveMatch
   $('use').onclick=use
   $('photo').onclick=photo
-  window.addEventListener('keydown',e=>{
-    if(e.ctrlKey||e.altKey||e.metaKey)return
-    if(['Space','ArrowLeft','ArrowUp','ArrowDown','ArrowRight'].includes(e.code))e.preventDefault()
-    if(e.repeat)return
-    if(e.code==='Escape')return escape()
-    if(e.code==='KeyM')return toggleMap()
-    if(overlay)return
-    keys.add(e.code)
-    if(e.code==='KeyV')toggleAudio()
-    if(e.code==='KeyE')use()
-    if(e.code==='KeyH')photo()
-    if(e.code==='Space')pulse=true
+  const input=createInput({
+    canvas,stick:$('stick'),tap:$('tap'),
+    onKey:code=>{
+      if(code==='Escape'){escape();return true}
+      if(code==='KeyM'){toggleMap();return true}
+      if(overlay)return true
+      if(code==='KeyV')toggleAudio()
+      if(code==='KeyE')use()
+      if(code==='KeyH')photo()
+      return false
+    },
+    onLook:(dx,dy)=>{
+      if(overlay||game.active)return
+      yaw-=dx*.006
+      pitch=clamp(pitch+dy*.004,-.18,.97)
+      lookTimeout=1.35
+    },
+    onZoom:dy=>zoom=clamp(zoom+dy*.001,.65,1.7),
+    onDoubleTap:()=>{if(hidden)photo()},
+    onHidden:()=>{if(!overlay)showOverlay('pause')}
   })
-  window.addEventListener('keyup',e=>keys.delete(e.code))
-  window.addEventListener('blur',()=>{keys.clear();pulse=false;drag=null})
-  document.addEventListener('visibilitychange',()=>{if(document.hidden&&!overlay)showOverlay('pause')})
-  canvas.oncontextmenu=e=>e.preventDefault()
-  canvas.onpointerdown=e=>{
-    canvas.setPointerCapture(e.pointerId)
-    drag={id:e.pointerId,x:e.clientX,y:e.clientY}
-  }
-  canvas.onpointermove=e=>{
-    if(!drag||drag.id!==e.pointerId||overlay||game.active)return
-    yaw-=(e.clientX-drag.x)*.006
-    pitch=clamp(pitch+(e.clientY-drag.y)*.004,-.18,.97)
-    lookTimeout=1.35;drag.x=e.clientX;drag.y=e.clientY
-  }
-  canvas.onpointerup=canvas.onpointercancel=()=>drag=null
-  canvas.ondblclick=()=>{if(hidden)photo()}
-  canvas.onwheel=e=>zoom=clamp(zoom+e.deltaY*.001,.65,1.7)
-  $('stick').onpointerdown=e=>{
-    thumb=e.pointerId;$('stick').setPointerCapture(thumb)
-    $('stick').onpointermove(e)
-  }
-  $('stick').onpointermove=e=>{
-    if(e.pointerId!==thumb)return
-    const box=$('stick').getBoundingClientRect()
-    const dx=e.clientX-box.x-box.width/2,dz=e.clientY-box.y-box.height/2
-    const r=Math.max(box.width*.35,Math.hypot(dx,dz))
-    stick.x=dx/r;stick.z=dz/r
-    $('stick').firstElementChild.style.transform='translate('+stick.x*28+'px,'+stick.z*28+'px)'
-  }
-  $('stick').onpointerup=$('stick').onpointercancel=()=>{
-    thumb=null;stick.x=stick.z=0;$('stick').firstElementChild.style.transform=''
-  }
-  $('tap').onpointerdown=e=>{pulse=true;keys.add('Space');$('tap').setPointerCapture(e.pointerId)}
-  $('tap').onpointerup=$('tap').onpointercancel=()=>keys.delete('Space')
 
   function allowed(x,z,r,y=0){
     if(x<bounds.west||x>bounds.east||z<bounds.north||z>shore(x)+(driving()?.4:WADE)||driving()&&z>walkZ(x)-2.5)return false
@@ -260,9 +231,9 @@ async function start(){
     return Math.abs(Math.cos(a)*dx-Math.sin(a)*dz)>1.18||Math.abs(Math.sin(a)*dx+Math.cos(a)*dz)>2.38
   }
   /** Peatón: convierte la entrada relativa a la cámara en dirección del mundo y simula (physics.js). */
-  function walk(dt,x,z){
+  function walk(dt,x,z,pulse){
     const len=Math.hypot(x,z)
-    const run=keys.has('ShiftLeft')||keys.has('ShiftRight')||Math.hypot(stick.x,stick.z)>.92
+    const run=input.keys.has('ShiftLeft')||input.keys.has('ShiftRight')||Math.hypot(input.stick.x,input.stick.z)>.92
     let wx=-z*Math.sin(yaw)-x*Math.cos(yaw),wz=-z*Math.cos(yaw)+x*Math.sin(yaw)
     if(len>1){wx/=len;wz/=len}
     const heading=player.rotation.y
@@ -282,14 +253,14 @@ async function start(){
   }
   /** Coche: modelo de bicicleta con motor, frenos y resistencias (physics.js). */
   function drive(dt,x,z){
-    const brake=keys.has('Space')
+    const brake=input.keys.has('Space')
     const ev=stepCar(carState,{throttle:-z,steer:-x,brake},dt,(nx,nz,a)=>{
       const dx=Math.sin(a),dz=Math.cos(a)
       return [-1.17,0,1.17].every(u=>allowed(nx+u*dx,nz+u*dz,.93))
     })
     car.rotation.y=carState.yaw
     if(ev.impact>4)sound.play('click')
-    if(!drag&&lookTimeout<=0)yaw=lerpAngle(yaw,car.rotation.y,1-Math.exp(-dt*5.4))
+    if(!input.dragging&&lookTimeout<=0)yaw=lerpAngle(yaw,car.rotation.y,1-Math.exp(-dt*5.4))
     pace=Math.abs(carState.v)
     car.userData.animate(time,carState.v,carState.steer,ev)
     setText($('kph'),Math.round(pace*3.6))
@@ -352,9 +323,7 @@ async function start(){
   }
   function update(dt){
     time+=dt;lookTimeout-=dt
-    const down=(a,b)=>Number(keys.has(a)||keys.has(b))
-    const x=down('KeyD','ArrowRight')-down('KeyA','ArrowLeft')+stick.x
-    const z=down('KeyS','ArrowDown')-down('KeyW','ArrowUp')+stick.z
+    const {x,z}=input.axes(),pulse=input.takePulse()
     if(volley!==matches[0])matches[0].update(dt)
     volley.update(dt,{x,z,hit:pulse,jump:pulse},camera,player)
     if(game.active){
@@ -363,10 +332,9 @@ async function start(){
       if(game.event!==lastEvent){sound.play(game.sound);lastEvent=game.event}
     }else{
       if(driving())drive(dt,x,z)
-      else walk(dt,x,z)
+      else walk(dt,x,z,pulse)
       follow(dt)
     }
-    pulse=false
     const pos=focus()
     coast(time,camera)
     city(pos.x,pos.z);beach(pos.x,pos.z)
