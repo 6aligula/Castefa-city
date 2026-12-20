@@ -80,6 +80,7 @@ Convenciones:
   `coast.js` (arena, dunas, losas, agua, cielo).
 - El Péndulo: `places/pendulo.js`.
 - Pistas de vóley: posición en `geography.js › courts`, juego en `volley.js`.
+- Darío: `dario.js` (comportamiento y frases), `speech.js` (bocadillo y voz).
 - Movimiento: `physics.js` (simulación), `main.js › walk/drive` (entrada).
 - Cámara: `camera.js` (exploración) y `volley.js` (partido).
 - Luz y hora: `daylight.js` (cálculo) y `coast.js` (aplicación).

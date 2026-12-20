@@ -27,16 +27,16 @@ export const outfits = [
   [0x347bd6, 0xffce70], [0xe8edcd, 0x21736f], [0xff7282, 0x80324a]
 ]
 
-function buildPerson(id, slim, armX, hipX, swim = false, detail = 1) {
+function buildPerson(id, slim, armX, hipX, swim = false, detail = 1, own = null) {
   const g = new Shapes(true, 50, detail)
-  const skin = skinTones[id % skinTones.length], hair = hairTones[(id * 3) % hairTones.length]
+  const skin = own?.skin ?? skinTones[id % skinTones.length], hair = own?.hair ?? hairTones[(id * 3) % hairTones.length]
   g.kindOf = surfaceKinds(skin, hair)
-  const [shirt, shorts] = outfits[id % outfits.length]
+  const [shirt, shorts] = own ? [own.shirt, own.shorts] : outfits[id % outfits.length]
   g.joint = 0
   // Escotadura redondeada entre los dos muslos.
   g.loft(shorts, [[.807, .043, .066, 0, -.009], [.829, hipX + .036, .081, 0, -.006], [.87, hipX + .072, .111, 0, -.003], [.912, hipX + .083, .123], [.953, .162, .119], [.988, .153, .104]])
   g.joint = 1
-  torso(g, id, skin, slim, shirt, shorts, swim)
+  torso(g, id, skin, slim, shirt, shorts, swim, !!own)
   g.joint = 2
   head(g, id, skin, hair, slim && id % 3 !== 2, !slim && id % 3 === 1)
   const look = {slim,swim,skin,shirt,shorts,id}
@@ -119,20 +119,21 @@ function makeRig(mesh, armX, hipX) {
  * Crea una persona con esqueleto animado. Las semillas 0-3 son fijas
  * (0 = jugador, 3 = rival); el resto varía ropa, piel y pelo.
  * @param {number} [seed]
- * @param {{swim?:boolean}} [options] swim: ropa de baño
+ * @param {{swim?:boolean, look?:{name:string,skin:number,hair:number,shirt:number,shorts:number,width?:number,hat?:boolean,gesture?:boolean}}} [options]
+ *   swim: ropa de baño; look: aspecto propio de un personaje con nombre
  */
-export function createPerson(seed = 0, { swim = false } = {}) {
+export function createPerson(seed = 0, { swim = false, look = null } = {}) {
   const n = Math.abs(seed | 0)
   const id = n < 4 ? n : 4 + (n - 4) % 24
   const slim = id % 4 === 1 || id % 4 === 2
   const width = id<4?0:((id*17)%7-3)*.002
   const armX = (slim ? .176 : .201)+width, hipX = slim ? .099 : .095
-  const key = id + (swim ? 's' : '')
-  if (!people.has(key)) people.set(key, [buildPerson(id, slim, armX, hipX, swim), buildPerson(id, slim, armX, hipX, swim, 2)])
+  const key = id + (swim ? 's' : '') + (look?.name ?? ''), hairKey = 'hair' + id + (look?.name ?? '')
+  if (!people.has(key)) people.set(key, [buildPerson(id, slim, armX, hipX, swim, 1, look), buildPerson(id, slim, armX, hipX, swim, 2, look)])
   const [far, near] = people.get(key)
-  const cap = id % 6 === 4
-  if (!cap && !people.has('hair' + id)) {
-    people.set('hair' + id, hairCards(id, hairTones[(id * 3) % hairTones.length], slim && id % 3 !== 2, 2))
+  const cap = id % 6 === 4 || !!look?.hat // sin mechones bajo la gorra
+  if (!cap && !people.has(hairKey)) {
+    people.set(hairKey, hairCards(id, look?.hair ?? hairTones[(id * 3) % hairTones.length], slim && id % 3 !== 2, 2))
   }
   const actor = new THREE.Group()
   const mesh = new THREE.SkinnedMesh(far, bodyMaterial)
@@ -147,7 +148,7 @@ export function createPerson(seed = 0, { swim = false } = {}) {
   const shadow = new THREE.Mesh(footShadow, shade)
   const { hips, back, neck, limbs } = makeRig(mesh, armX, hipX)
   // Los mechones comparten esqueleto con el cuerpo y aparecen solo de cerca.
-  const locks = cap ? null : new THREE.SkinnedMesh(people.get('hair' + id), hairMaterial())
+  const locks = cap ? null : new THREE.SkinnedMesh(people.get(hairKey), hairMaterial())
   if (locks) {
     locks.bind(mesh.skeleton, mesh.bindMatrix)
     locks.visible = false
@@ -157,7 +158,7 @@ export function createPerson(seed = 0, { swim = false } = {}) {
   }
   if (id !== 0 && id !== 3) {
     const height=(slim ? .9 : .96) + (id * 11 % 10) * .009
-    const width=height*(.96 + .015*((id*13)%7))
+    const width=height*(look?.width ?? .96 + .015*((id*13)%7))
     mesh.scale.set(width,height,width)
   }
   mesh.castShadow = mesh.receiveShadow = true
@@ -226,7 +227,7 @@ export function createPerson(seed = 0, { swim = false } = {}) {
       let reach = .212 + .08*s*shift + motion * (.5 + .21 * running) * (s < 0 ? swing : -swing)
       let flex = -.42 - motion * (.29 + .59 * running) + .045*s*shift
       let spread = .153 + idle * (.012*breath + .007*sin(seed*17+s)) + motion*.029
-      if (id>3 && id%3===0 && s===(id%2?1:-1)) {
+      if ((id>3 && id%3===0 || look?.gesture) && s===(id%2?1:-1)) {
         // Algunos paseantes gesticulan con un brazo al hablar.
         const gesture=idle * THREE.MathUtils.smoothstep(sin(time*1.1 + id),-.35,.6)
         reach -= gesture*.11
@@ -277,6 +278,7 @@ export function createPerson(seed = 0, { swim = false } = {}) {
     // El desplazamiento vertical del salto lo controla el mundo.
     shadow.visible = !air && !(hit && actor.position.y > .18)
   }
+  Object.assign(actor.userData, { neck, back }) // para accesorios de la cabeza y el torso
   actor.userData.animate(0)
   return actor
 }

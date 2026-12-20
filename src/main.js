@@ -29,6 +29,8 @@ import {addLandmarks} from './landmarks.js'
 import {createVolley} from './volley.js'
 import {makeTracks} from './tracks.js'
 import {populate} from './life.js'
+import {createDario} from './dario.js'
+import {createSpeech} from './speech.js'
 import {createSound} from './sound.js'
 import {createRadar} from './radar.js'
 import {Solids, parseGeo, dist, shore, walkZ, waterDepth, WADE, bounds, spawn, courts, nearestCourt, parkCar, segmentDistance, roadWidth} from './geography.js'
@@ -90,6 +92,7 @@ async function start(){
   const city=buildCity(scene,geo,levels,solids)
   addLandmarks(scene,solids)
   const life=populate(scene,geo,solids),tracks=makeTracks(scene),wake=createWake(scene)
+  const dario=createDario(scene,solids),speech=createSpeech($('bubble'),camera)
   const matches=courts.map((court,i)=>createVolley(scene,{...court,training:i===0}))
   let selected=courts[0],volley=matches[0],game=volley.getState()
   const player=createPerson(0), car=createCar(0)
@@ -103,7 +106,7 @@ async function start(){
   const walker=createWalker(player.position),carState=createCarState(car.position,parkCar.yaw)
   const view=createFollowCamera(camera,solids)
   let yaw=0,pitch=.19,zoom=1,lookTimeout=0,lastEvent=0,landed=0
-  let pace=0,nearestStreet=0
+  let pace=0,nearestStreet=0,hinted=false
   const mobile=()=>window.matchMedia('(pointer:coarse)').matches
   const driving=()=>mode==='car'
   const focus=()=>driving()?car.position:player.position
@@ -121,7 +124,7 @@ async function start(){
   }
   function changeMode(value){
     mode=value
-    $('use').hidden=$('beacon').hidden=true
+    $('use').hidden=$('pass').hidden=$('beacon').hidden=true
     input.release();pace=0
     resetWalker(walker);carState.v=carState.steer=0;carState.yaw=car.rotation.y
     view.snap()
@@ -144,6 +147,7 @@ async function start(){
     $('mapScreen').hidden=name!=='map'
     $('hud').hidden=!!name||hidden
     $('notice').hidden=true
+    if(name)speech.hush()
     if(name==='map')radar.open(focus(),yaw,car.position,driving())
     sound.update(0,{time,speed:0,beach:0,driving:driving(),paused:!!name})
   }
@@ -187,10 +191,12 @@ async function start(){
       sound.play('click')
     }else note('Acércate a la pista o al coche')
   }
+  function pass(){if(!overlay&&dario.pass())sound.play('hit')}
   function toggleMap(){if(!game.active)showOverlay(overlay==='map'?'':'map')}
   function toggleAudio(){
     soundOn=!soundOn
     sound.enable(soundOn)
+    speech.enable(soundOn)
     $('audio').querySelector('use').setAttribute('href',soundOn?'#sound':'#mute')
     $('audio').setAttribute('aria-label',soundOn?'Silenciar':'Activar sonido')
   }
@@ -212,6 +218,7 @@ async function start(){
   $('reset').onclick=()=>travel(spawn)
   $('leave').onclick=leaveMatch
   $('use').onclick=use
+  $('pass').onclick=()=>pass()
   $('photo').onclick=photo
   const input=createInput({
     canvas,stick:$('stick'),tap:$('tap'),
@@ -221,6 +228,7 @@ async function start(){
       if(overlay)return true
       if(code==='KeyV')toggleAudio()
       if(code==='KeyE')use()
+      if(code==='KeyQ')pass()
       if(code==='KeyH')photo()
       return false
     },
@@ -263,7 +271,7 @@ async function start(){
     const p=player.position
     // In the sea the body sinks with the depth, up to the waist.
     p.y=walker.lift+(p.z>walkZ(p.x)+2.5?.012:.036)-waterDepth(p.x,p.z)
-    player.userData.animate(time,pace,walker.lift?'jump':pace>5?'run':pace>.05?'walk':'idle',{accel:ev.accel,turn,landed:ev.landed})
+    player.userData.animate(time,pace,walker.lift?'jump':dario.state.throwing?'hit':pace>5?'run':pace>.05?'walk':'idle',{accel:ev.accel,turn,landed:ev.landed})
   }
   /** Coche: modelo de bicicleta con motor, frenos y resistencias (physics.js). */
   function drive(dt,x,z){
@@ -287,6 +295,9 @@ async function start(){
   const markerPos=new T.Vector3()
   function hud(){
     const pos=focus()
+    if(!soundOn&&!hinted&&dario.state.mode==='charla'){hinted=true;note('Activa el sonido para oír a Darío',4000)}
+    speech.update(dario.state,dario.person,dist(pos,dario.person.position)>34)
+    $('pass').hidden=!dario.state.canPass
     const m=Math.min(149,Math.floor(time/11))
     setText($('clock'),pad(17+Math.floor((30+m)/60))+':'+pad((30+m)%60))
     if(game.active){
@@ -355,6 +366,7 @@ async function start(){
     tracks(time,dt,player,pace,mode==='walk')
     wake(time,dt,player.position,mode==='walk'?waterDepth(player.position.x,player.position.z):0,pace)
     life(time,pos,game.active?selected:null)
+    dario.update(dt,{time,player:player.position,yaw,driving:driving(),match:game,court:selected})
     sound.update(dt,{time,speed:pace,beach:clamp((pos.z+40)/80,0,1),driving:driving(),paused:false})
     if(!hidden)hud()
     renderer.info.reset()
@@ -367,6 +379,7 @@ async function start(){
     player:{x:player.position.x,y:player.position.y,z:player.position.z},
     car:{x:car.position.x,z:car.position.z,v:carState.v,yaw:carState.yaw},
     match:{active:game.active,phase:game.phase,score:game.score,opponent:game.opponent},
+    dario:{mode:dario.state.mode,topic:dario.state.topic,phrase:dario.state.phrase,passes:dario.state.passes,x:dario.person.position.x,z:dario.person.position.z},
     render:{post:post.enabled,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,fps:Math.round(fps)}
   })}
   travel(spawn)

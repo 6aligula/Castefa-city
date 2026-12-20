@@ -96,6 +96,15 @@ try {
   await capture('pausa')
   await click('#leave')
   assert.equal(await page.locator('#match').isVisible(),false)
+  // [F-DAR-01] [F-DAR-02] [F-DAR-03] Darío se acerca, habla y acepta un pase.
+  await page.waitForFunction(()=>window.castefa.state().dario.mode==='charla',null,{timeout:15000})
+  await page.locator('#bubble').waitFor({state:'visible',timeout:15000})
+  await page.locator('#pass').waitFor({state:'visible',timeout:15000})
+  await capture('dario')
+  if(mobile)await page.tap('#pass')
+  else await key('q')
+  await page.waitForFunction(()=>window.castefa.state().dario.topic==='buena',null,{timeout:15000})
+  await capture('dario-pase')
   if(mobile){
     await page.setViewportSize({width:844,height:390})
     await capture('horizontal')

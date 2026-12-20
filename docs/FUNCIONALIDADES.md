@@ -77,6 +77,15 @@ fila. Cada fila dice cómo se comprueba:
 | F-VOL-02 | Saque, recepción, remate y marcador a cinco puntos; repetir y salir | unit `world.test.js`, nav |
 | F-VOL-03 | Pausa durante el partido y salida con Esc | nav |
 
+## Darío
+
+| ID | Funcionalidad | Comprobación |
+| --- | --- | --- |
+| F-DAR-01 | Darío, argentino flaco de cincuenta y pico con gorro de punto y camiseta amarilla de socorrista, espera junto a las pistas, viene cuando el jugador se acerca a pie, rodea las redes y se vuelve cuando se va | unit `dario.test.js`, nav `dario.jpg` |
+| F-DAR-02 | Habla en bocadillos: pide el balón, se felicita en tercera persona y protesta; con el sonido activado usa una voz local del dispositivo, de hombre si la hay (si no, más grave), y con pronunciación porteña cuando no es argentina (`accent`), sin peticiones externas | unit `dario.test.js`, nav |
+| F-DAR-03 | Q o el botón «Pásasela a Darío»: devuelve dos de cada tres pases; el tercero lo falla y la culpa es del jugador | unit `dario.test.js`, nav `dario-pase.jpg` |
+| F-DAR-04 | Durante el partido comenta los puntos desde la banda | unit `dario.test.js`, visual `partido.jpg` |
+
 ## Rendimiento
 
 | ID | Funcionalidad | Comprobación |

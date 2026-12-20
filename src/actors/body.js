@@ -61,8 +61,9 @@ function dorsal(g,id,rings,sign) {
  * @param {number} shirt color de camiseta
  * @param {number} shorts color del pantalón
  * @param {boolean} swim ropa de baño
+ * @param {boolean} plain camiseta lisa, sin franjas
  */
-export function torso(g,id,skin,slim,shirt,shorts,swim=false) {
+export function torso(g,id,skin,slim,shirt,shorts,swim=false,plain=false) {
   const near=g.detail>1, n=near?32:12
   const tank=!swim&&id%5!==2
   const rib=id===0?0x066e75:shorts, contrast=shirt===white?navy:white
@@ -122,7 +123,7 @@ export function torso(g,id,skin,slim,shirt,shorts,swim=false) {
       return top||y<.972?shorts:skin
     }
     if(y<.955)return rib
-    if(y>=1.485)return contrast
+    if(y>=1.485)return plain?shirt:contrast
     if(tank){
       const k=min(j%16,15-j%16)
       if(y>1.22&&y<1.453){
@@ -131,7 +132,7 @@ export function torso(g,id,skin,slim,shirt,shorts,swim=false) {
       }
       if(y<=1.22&&(near?k>=5:edge>.94))return rib
     }
-    if(id>3&&id%4===3&&(y>1.144&&y<1.19||y>1.298&&y<1.331))return white
+    if(!plain&&id>3&&id%4===3&&(y>1.144&&y<1.19||y>1.298&&y<1.331))return white
     return id>3&&id%4===0&&y<1.145?shorts:shirt
   },rings)
   // Cuello de perfil inclinado, trapecios y hueco bajo la barbilla.
