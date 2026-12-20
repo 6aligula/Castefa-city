@@ -10,7 +10,8 @@
     "preview": "vite preview --host 127.0.0.1",
     "test": "node --test",
     "demo": "npm run build && node scripts/standalone.mjs",
-    "smoke": "node scripts/smoke.mjs"
+    "smoke": "node scripts/smoke.mjs",
+    "check": "npm test && npm run demo && node scripts/smoke.mjs && node scripts/smoke.mjs --mobile"
   },
   "dependencies": {
     "@fontsource/barlow": "^5.2.0",

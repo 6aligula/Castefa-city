@@ -9,7 +9,7 @@
  * deja en el comentario la fuente y la fecha de la referencia.
  */
 import * as T from 'three'
-import {mix,paint,TAU} from './shapes.js'
+import {mix,paint,random,TAU} from './shapes.js'
 
 export const ivory=0xfff6df,wood=0x9b5931,teak=0xc6884b,iron=0x35565c
 export const fabric=[0xf5544a,0x04afbc,0xffbb27,0xfb7b54,0x408ae1,0x09ae94]
@@ -151,11 +151,11 @@ export function lavender(b,x,z,rng){
 }
 
 // Extra nets further along the shore: rough timber posts and red-taped nets.
-export function spareCourt(b,nets,x,z){
+export function spareCourt(b,nets,x,z,rng=random(x|0)){
   for(const s of [-1,1]){
     b.box(0x2f74c4,x+s*8,.025,z,.06,.012,8.04)
     b.box(0x2f74c4,x,.025,z+s*4,16,.012,.06)
-    b.pole(post,[x,0,z+s*4.7],[x+(Math.random()-.5)*.05,2.62,z+s*4.7],.09,.08,7)
+    b.pole(post,[x,0,z+s*4.7],[x+(rng()-.5)*.05,2.62,z+s*4.7],.09,.08,7)
   }
   b.box(0xd5402c,x,2.39,z,.04,.07,8.2)
   b.box(0xd5402c,x,1.44,z,.035,.05,8.2)

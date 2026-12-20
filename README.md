@@ -38,6 +38,8 @@ Se han recreado las fachadas, las terrazas y el paisaje con geometría propia. E
 
 ## Desarrollo y comprobaciones
 
+Si eres un agente codificador, empieza por [AGENTS.md](AGENTS.md).
+
 Para trabajar con el código fuente se ha usado Node.js 22 con npm.
 
 ```sh
@@ -47,7 +49,8 @@ npm run dev
 
 | Comando | Resultado |
 | --- | --- |
-| `npm test` | Comprueba datos, colisiones, orientación, animaciones y partidos a distintas frecuencias. |
+| `npm test` | Comprueba datos, colisiones, física, orientación, animaciones y partidos a distintas frecuencias. |
+| `npm run check` | Tests, demo compilada y prueba de funcionalidades en navegador (escritorio y móvil). Ver [docs/FUNCIONALIDADES.md](docs/FUNCIONALIDADES.md). |
 | `npm run build` | Compila la web en `dist/` para servir desde la raíz de un sitio. |
 | `npm run demo` | Regenera la web y el archivo autónomo `Castefa-City.html`. |
 | `npm run smoke` | Abre la demo autónoma en Chromium sin conexión y recorre la playa, el partido, el coche y los destinos. |

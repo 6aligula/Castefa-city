@@ -1,0 +1,70 @@
+# AGENTS.md · Guía para agentes codificadores
+
+Lee este archivo entero antes de escribir código. Es corto a propósito.
+
+## Flujo obligatorio
+
+1. **Antes de codificar**: lee este archivo, `docs/FUNCIONALIDADES.md` y la
+   cabecera del módulo que vas a tocar.
+2. **Lugares reales**: antes de cambiar una calle, un edificio o un lugar con
+   nombre propio, consulta:
+   - el Catastro (Sede Electrónica: <https://www1.sedecatastro.gob.es/>),
+   - la web oficial del Ayuntamiento (<https://www.castelldefels.org/>),
+   - Google Maps y Street View (la imagen más reciente: usa «Ver más fechas»),
+   - OpenStreetMap (los datos del juego salen de ahí; ver `geo/README.md`).
+
+   Deja en un comentario la fuente y la fecha de la referencia.
+3. **Después de cada cambio**:
+   - `npm test`: tests unitarios. Tienen que pasar todos.
+   - `npm run check`: tests, compilación de la demo y prueba de
+     funcionalidades en navegador, en escritorio y en móvil. Revisa las
+     capturas de `test-results/desktop` y `test-results/mobile`.
+4. **Punto de control**: con todo en verde, haz un commit local que describa
+   el cambio. Si algo se rompe, vuelve al último commit en verde.
+5. **Funcionalidad nueva**: añádela a `docs/FUNCIONALIDADES.md` con un test
+   unitario o un paso en `scripts/smoke.mjs` marcado con su identificador.
+
+## Arquitectura
+
+Capas, de abajo arriba. Una capa solo importa de las de debajo.
+
+| Capa | Módulos | Regla |
+| --- | --- | --- |
+| Datos | `public/geo/*.json`, `geo/*.py` | Se regeneran con los scripts; no se editan a mano |
+| Lógica pura | `geography.js`, `physics.js` | Sin Three.js ni DOM. Se prueban con `node --test` |
+| Geometría | `shapes.js` | `Batch`, texturas de canvas y rótulos |
+| Atrezo | `props.js` | Piezas reutilizables que escriben en un `Batch` |
+| Lugares | `places/*.js`, `landmarks.js` | Un lugar real con nombre propio por archivo, con sus fuentes |
+| Escenarios | `coast.js`, `beach.js`, `city.js` | Disposición: dónde va cada cosa, troceada en bloques |
+| Actores | `actors.js` | Personas y coches: geometría y animación, nunca posición |
+| Sistemas | `volley.js`, `life.js`, `tracks.js`, `sound.js`, `radar.js`, `camera.js` | Cada uno expone `update` o `animate` |
+| Orquestación | `main.js` | Conecta sistemas, entrada e interfaz. Sin lógica nueva |
+
+Convenciones:
+
+- **Cabecera** en cada archivo: qué hace y el aviso «AGENTE CODIFICADOR: lee
+  AGENTS.md». Cada función o clase exportada lleva JSDoc.
+- **Unidades SI**: metros, segundos, m/s y radianes. +Y es arriba y +Z apunta
+  hacia el mar.
+- **Escala**: la horizontal está comprimida (`geography.js › project`). Las
+  velocidades y la gravedad son reales.
+- **Tamaño**: si un archivo pasa de unas 400 líneas, divídelo por
+  responsabilidades, como `beach.js` → `props.js` + `places/`.
+- **Rendimiento**: el decorado va en `Batch`, una malla por bloque de 100 m.
+  Evita crear mallas sueltas por objeto. Usa el detalle `fine` solo cerca.
+- **Sin conexión**: nada se descarga en tiempo de ejecución. El sonido es
+  sintetizado y las texturas se pintan en canvas.
+- **Idioma**: la interfaz, la documentación y los docstrings van en español.
+- **Determinismo**: el decorado usa `random(seed)` de `shapes.js`, no
+  `Math.random`, para que el mundo sea igual en cada carga.
+- **Estado para pruebas**: `window.castefa.state()` expone el estado en
+  solo lectura. Amplíalo si una prueba nueva lo necesita.
+
+## Mapa rápido
+
+- Playa y paseo: `beach.js` (disposición), `props.js` (piezas),
+  `coast.js` (arena, dunas, losas, agua, cielo).
+- El Péndulo: `places/pendulo.js`.
+- Pistas de vóley: posición en `geography.js › courts`, juego en `volley.js`.
+- Movimiento: `physics.js` (simulación), `main.js › walk/drive` (entrada).
+- Cámara: `camera.js` (exploración) y `volley.js` (partido).

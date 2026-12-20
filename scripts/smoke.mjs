@@ -4,15 +4,25 @@ import { pathToFileURL } from 'node:url'
 import { resolve } from 'node:path'
 import { strict as assert } from 'node:assert'
 
+/**
+ * Prueba de funcionalidades en navegador. Recorre docs/FUNCIONALIDADES.md:
+ * cada paso indica entre corchetes el identificador que comprueba.
+ *
+ * AGENTE CODIFICADOR: si añades una funcionalidad, añade aquí su paso (o un
+ * test unitario) y su fila en docs/FUNCIONALIDADES.md. Uso: `npm run check`.
+ * Lee el estado del juego con window.castefa.state() (solo lectura).
+ */
+
 const offline = pathToFileURL(resolve('Castefa-City.html')).href
 const target = process.env.DEMO_URL || offline
 const mobile = process.argv.includes('--mobile')
 const dir = 'test-results/' + (mobile ? 'mobile' : 'desktop')
 await mkdir(dir,{recursive:true})
-const browser = await chromium.launch({
-  executablePath:process.env.CHROMIUM_PATH,
-  args:['--enable-unsafe-swiftshader']
-})
+const launch = extra => chromium.launch({args:['--enable-unsafe-swiftshader'],...extra})
+// Sin CHROMIUM_PATH se usa el Chromium de Playwright y, si no está instalado, Chrome.
+const browser = process.env.CHROMIUM_PATH
+  ? await launch({executablePath:process.env.CHROMIUM_PATH})
+  : await launch({}).catch(() => launch({channel:'chrome'}))
 try {
   const page = await browser.newPage({
     viewport: mobile ? {width:390,height:844} : {width:1366,height:768},
@@ -37,8 +47,32 @@ try {
   }
   await page.goto(target)
   await page.locator('#loading').waitFor({state:'hidden',timeout:30000})
+  const state = () => page.evaluate(() => window.castefa.state())
+  const hold = async (keys, ms) => {
+    for (const k of keys) await page.keyboard.down(k)
+    await page.waitForTimeout(ms)
+    for (const k of keys.reverse()) await page.keyboard.up(k)
+  }
   await capture('playa')
   assert.equal(await page.locator('#beacon').isVisible(),true)
+  if(!mobile){
+    // [F-FIS-03] Salto: sube y vuelve al suelo.
+    await key('Space')
+    await page.waitForTimeout(150)
+    assert.ok((await state()).lift>.2,'el salto despega')
+    await page.waitForTimeout(1200)
+    const landed=await state()
+    assert.equal(landed.lift,0);assert.equal(landed.grounded,true)
+    // [F-FIS-01] Correr es más rápido que andar, y al soltar se para.
+    await page.keyboard.down('w');await page.waitForTimeout(700)
+    const walking=(await state()).speed
+    await page.keyboard.down('Shift');await page.waitForTimeout(700)
+    const running=(await state()).speed
+    await page.keyboard.up('Shift');await page.keyboard.up('w')
+    await page.waitForTimeout(500)
+    assert.ok(walking>2&&running>walking*1.3,'andar '+walking.toFixed(1)+' correr '+running.toFixed(1))
+    assert.ok((await state()).speed<.1,'se detiene al soltar')
+  }
   await click('#audio')
   await click('#minimap')
   await capture('mapa')
@@ -67,10 +101,21 @@ try {
       await key('m')
       await go(i)
       await capture(name)
+      if(name==='pendulo'){
+        // [F-FIS-05] El edificio y la tarima de El Péndulo no se atraviesan.
+        await hold(['w'],3500)
+        const at=await state()
+        assert.ok(at.player.z>12.2,'detenido ante la tarima: z='+at.player.z.toFixed(2))
+        await capture('pendulo-tarima')
+      }
     }
     await page.keyboard.down('w')
     await page.waitForFunction(()=>Number(document.querySelector('#kph').textContent)>8)
     await page.keyboard.up('w')
+    // [F-COC-02] Frenar con Espacio detiene el coche.
+    await page.keyboard.down('Space')
+    await page.waitForFunction(()=>window.castefa.state().car.v===0,null,{timeout:6000})
+    await page.keyboard.up('Space')
     await key('e')
     await page.locator('#speed').waitFor({state:'hidden'})
     await key('h')

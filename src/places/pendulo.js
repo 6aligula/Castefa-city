@@ -7,18 +7,18 @@
  * vuelve a mirarlas y consulta la parcela en el Catastro.
  */
 import * as T from 'three'
-import {Batch,mix,paint} from '../shapes.js'
+import {Batch,mix,paint,random} from '../shapes.js'
 import {log,palm} from '../props.js'
 
 // Herringbone grey stone with the back-lit serif lettering of the street entrance.
 function streetFace(){
   return paint(2048,496,(c,W,H)=>{
     c.fillStyle='#86837d';c.fillRect(0,0,W,H)
-    const L=58,w=15,cw=L*Math.SQRT1_2
+    const L=58,w=15,cw=L*Math.SQRT1_2,rnd=random(1)
     for(let col=0;col*cw<W+cw;col++){
       const up=col%2?1:-1
       for(let y=-L;y<H+L;y+=w*1.42){
-        const v=170+Math.floor(Math.random()*34)
+        const v=170+Math.floor(rnd()*34)
         c.fillStyle=`rgb(${v-8},${v-10},${v-14})`
         c.save();c.translate(col*cw+cw/2,y);c.rotate(up*Math.PI/4)
         c.fillRect(-L/2+1,-w/2+1,L-2,w-2);c.restore()

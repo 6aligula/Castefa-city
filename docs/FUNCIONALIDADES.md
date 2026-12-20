@@ -1,0 +1,69 @@
+# Funcionalidades de Castefa City
+
+Lista de lo que el juego debe hacer siempre. Ningún cambio puede romper una
+fila. Cada fila dice cómo se comprueba:
+
+- **unit**: `npm test` (carpeta `test/`).
+- **nav**: prueba en navegador `scripts/smoke.mjs`. El paso lleva el
+  identificador entre corchetes. Se ejecuta con `npm run check`.
+- **visual**: se revisa a ojo en las capturas de `test-results/`.
+
+> AGENTE CODIFICADOR: si añades una funcionalidad, añade su fila aquí con un
+> test unit o un paso nav. Si una fila solo es visual, intenta automatizarla.
+
+## Mundo y fidelidad al Castelldefels real
+
+| ID | Funcionalidad | Comprobación |
+| --- | --- | --- |
+| F-MUN-01 | Los datos OSM cargan: más de 3000 edificios, Passeig Marítim, Avinguda dels Banys | unit `world.test.js` |
+| F-MUN-02 | Las pistas de vóley coinciden con la zona deportiva de OSM, entre el paseo y la orilla | unit `world.test.js` |
+| F-MUN-03 | El punto de inicio y el coche no están dentro de ningún edificio | unit `world.test.js` |
+| F-MUN-04 | El Péndulo desde la playa: tarima elevada, barandilla de vidrio, pérgola de troncos, toldo terracota, lámparas de rafia y ala de piedra con arco (Street View, junio de 2026) | visual `pendulo.jpg`, `playa.jpg` |
+| F-MUN-05 | Paseo de losas grises, dunas con cercas de cuerda, lavanda y pasarelas de tablones | visual `playa.jpg`, `pendulo.jpg` |
+| F-MUN-06 | Redes con postes de madera y cinta roja en fila a lo largo de la orilla; torre de socorrista amarilla | visual `playa.jpg`, `voley.jpg` |
+| F-MUN-07 | La plaza de l’Església, Santa Maria, el Ayuntamiento y el castillo se ven y se nombran | nav (destinos 3 y 4) |
+| F-MUN-08 | El juego funciona sin conexión desde `Castefa-City.html`, sin peticiones externas | nav (modo sin conexión) |
+
+## Física
+
+| ID | Funcionalidad | Comprobación |
+| --- | --- | --- |
+| F-FIS-01 | El peatón acelera con inercia, corre más rápido que anda y frena al soltar | unit `physics.test.js`, nav |
+| F-FIS-02 | La arena seca reduce la velocidad y el agarre frente al paseo | unit `physics.test.js` |
+| F-FIS-03 | El salto sigue una parábola con g = 9.81 m/s², aterriza y amortigua | unit `physics.test.js`, nav |
+| F-FIS-04 | Sin doble salto; margen de reacción y memoria de pulsación | unit `physics.test.js` |
+| F-FIS-05 | Edificios, tarimas, árboles y redes bloquean el paso; el jugador se desliza por las paredes | unit `physics.test.js`, `world.test.js`, nav |
+| F-FIS-06 | El coche hace 0-100 km/h en unos 5-7 s y no supera los 100 km/h | unit `physics.test.js` |
+| F-FIS-07 | Frenar detiene el coche sin meter la marcha atrás; parado, la misma tecla da marcha atrás | unit `physics.test.js` |
+| F-FIS-08 | A más velocidad, menos giro; al chocar, el coche rebota y pierde velocidad | unit `physics.test.js` |
+| F-FIS-09 | El balón de vóley sigue una trayectoria con gravedad y el partido es estable de 15 a 144 fps | unit `world.test.js` |
+
+## Jugador, coche y cámara
+
+| ID | Funcionalidad | Comprobación |
+| --- | --- | --- |
+| F-PER-01 | WASD o flechas mueven al jugador relativo a la cámara; Mayús corre; Espacio salta | nav |
+| F-PER-02 | El cuerpo se inclina al acelerar y al girar, y flexiona las rodillas al aterrizar | visual |
+| F-COC-01 | E junto al coche: subir; W acelera (km/h > 8) | nav |
+| F-COC-02 | Espacio frena hasta parar; E baja del coche | nav |
+| F-COC-03 | La carrocería cabecea al frenar y se inclina en las curvas | visual |
+| F-CAM-01 | Arrastrar gira la cámara; la rueda cambia la distancia; los edificios no la atraviesan | visual |
+
+## Vóley
+
+| ID | Funcionalidad | Comprobación |
+| --- | --- | --- |
+| F-VOL-01 | Cuatro pistas jugables; E junto a cualquiera empieza el partido desde su línea de saque | unit `world.test.js`, nav |
+| F-VOL-02 | Saque, recepción, remate y marcador a cinco puntos; repetir y salir | unit `world.test.js`, nav |
+| F-VOL-03 | Pausa durante el partido y salida con Esc | nav |
+
+## Interfaz y sonido
+
+| ID | Funcionalidad | Comprobación |
+| --- | --- | --- |
+| F-HUD-01 | Minimapa, reloj, nombre de la zona y marcador de destino | nav |
+| F-HUD-02 | M abre el mapa de viaje rápido y sus destinos funcionan | nav |
+| F-HUD-03 | H oculta y recupera la interfaz | nav |
+| F-HUD-04 | Esc abre la pausa; «Volver a la playa» devuelve al inicio | nav |
+| F-AUD-01 | El sonido empieza desactivado y V o el botón lo activan | nav |
+| F-TAC-01 | En móvil: joystick, botón de acción y orientación horizontal | nav `--mobile` |
