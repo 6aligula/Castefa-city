@@ -35,7 +35,7 @@ Capas, de abajo arriba. Una capa solo importa de las de debajo.
 | Geometría y materiales | `shapes.js`, `surfaces.js` | `Batch`, rótulos, texturas procedurales en shader |
 | Atrezo | `props.js` | Piezas reutilizables que escriben en un `Batch` |
 | Lugares | `places/*.js`, `landmarks.js` | Un lugar real con nombre propio por archivo, con sus fuentes |
-| Escenarios | `coast.js`, `beach.js`, `city.js` | Disposición: dónde va cada cosa, troceada en bloques |
+| Escenarios | `coast.js`, `beach.js`, `city.js` (+ `cityprops.js`) | Disposición: dónde va cada cosa, troceada en bloques |
 | Actores | `actors.js` (fachada), `actors/mesh.js`, `actors/person.js`, `actors/car.js` | Personas y coches: geometría y animación, nunca posición |
 | Sistemas | `volley.js`, `life.js`, `tracks.js`, `wake.js`, `sound.js`, `radar.js`, `camera.js` | Cada uno expone `update` o `animate` |
 | Orquestación | `main.js` | Conecta sistemas, entrada e interfaz. Sin lógica nueva |
