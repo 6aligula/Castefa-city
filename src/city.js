@@ -102,6 +102,57 @@ function building(b,f,o){
       box(0x384b4c,1.1,1.26,2.24,.15,.06)
       box(0x799499,1.42,.97,1.27,.1,.12)
     }
+    // Parapet of the flat roof terrace (terrat), the norm in Catalan blocks.
+    if(o.floors>1)box(col,h+.5,len+.1,.9,.2,-.1)
+  }
+  if(o.floors>1)rooftop(b,o,p,h,rng)
+}
+
+/**
+ * Azotea transitable: caseta de escalera, aparatos de aire acondicionado,
+ * antenas de televisión, depósitos de agua y placas solares, como en los
+ * bloques de pisos de la costa (Street View de Castelldefels, 2026).
+ */
+function rooftop(b,o,p,h,rng){
+  const spot=(margin)=>{
+    for(let k=0;k<8;k++){
+      const x=o.x+(rng()-.5)*o.w,z=o.z+(rng()-.5)*o.d
+      if([[0,0],[margin,0],[-margin,0],[0,margin],[0,-margin]].every(([u,v])=>inside(x+u,z+v,p)))return [x,z]
+    }
+    return null
+  }
+  const a=Math.atan2(p[1][1]-p[0][1],p[1][0]-p[0][0])
+  const stair=o.floors>2&&o.w*o.d>60&&spot(2)
+  if(stair){
+    b.box(0xefe6d6,stair[0],h+1.2,stair[1],2.4,2.4,2.6,-a)
+    b.box(0xd9cbb5,stair[0],h+2.45,stair[1],2.6,.12,2.8,-a)
+    b.box(0x5b4a3e,stair[0]+Math.cos(a)*1.21,h+1,stair[1]-Math.sin(a)*1.21,.05,1.9,.85,-a)
+  }
+  const units=Math.min(6,Math.floor(o.w*o.d/70))
+  for(let i=0;i<units;i++){
+    const at=spot(.6)
+    if(!at)continue
+    b.box(0xdcdedb,at[0],h+.33,at[1],.82,.58,.32,-a)
+    b.cyl(0x8d918f,at[0]+Math.cos(a)*.12,h+.34,at[1]-Math.sin(a)*.12,.2,.33,.2,10,-a,Math.PI/2)
+  }
+  if(rng()<.7){
+    const at=spot(.4)
+    if(at){
+      b.cyl(0x9aa2a6,at[0],h+1.6,at[1],.025,3.2)
+      for(const [y,w] of [[2.4,1.1],[2.75,.8],[3.05,.55]])b.box(0xb7bec1,at[0],h+y,at[1],w,.025,.025,rng()*3)
+      if(rng()<.5)b.cyl(0xe8ecee,at[0],h+1.9,at[1]+.25,.32,.06,.32,12,0,1.1)
+    }
+  }
+  if(rng()<.35){
+    const at=spot(1)
+    if(at){
+      b.cyl(0xf1f1ec,at[0],h+.75,at[1],.55,1.1,.55,12)
+      b.cyl(0x3d5a6c,at[0],h+1.32,at[1],.57,.06,.57,12)
+    }
+  }
+  if(o.floors<5&&rng()<.3){
+    const at=spot(1.4)
+    if(at)for(let k=-1;k<=1;k++)b.box(0x1f3550,at[0]+Math.cos(a)*k*1.05,h+.5,at[1]-Math.sin(a)*k*1.05,1,.05,1.65,-a,.55)
   }
 }
 
