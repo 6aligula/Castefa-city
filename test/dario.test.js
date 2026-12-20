@@ -96,3 +96,17 @@ test('Frases cortas y voz local en español, mejor argentina',()=>{
   assert.equal(accent('¡Ya llegó, vos y yo! Cincuenta'),'¡sha shegó, vos y sho! sincuenta')
   assert.equal(pickVoice([v('es-ES',false),v('en-GB')]),null)
 })
+
+test('Cada frase de Darío tiene su audio grabado y el estado lo indica',async()=>{
+  const {existsSync}=await import('node:fs')
+  const {clipFor}=await import('../src/dario.js')
+  for(const [topic,list] of Object.entries(PHRASES))list.forEach((_,i)=>{
+    const file=new URL('../public/media/voces/dario/'+clipFor(topic,i).split('/').pop(),import.meta.url)
+    assert.ok(existsSync(file),topic+' '+(i+1)+': falta '+file.pathname)
+  })
+  const {d,player,run}=world()
+  player.set(-8,0,26)
+  run(14)
+  const i=PHRASES[d.state.topic].indexOf(d.state.phrase)
+  assert.equal(d.state.clip,clipFor(d.state.topic,i))
+})

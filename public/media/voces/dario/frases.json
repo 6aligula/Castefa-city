@@ -1,0 +1,428 @@
+[
+ {
+  "file": "dario_espera_1",
+  "cat": "espera",
+  "text": "¡Mirá a esos, che! Unos muertos de hambre.",
+  "tts": "[bored, smug] ¡Mirá a esos, che! Unos muertos de hambre. [scoffs]"
+ },
+ {
+  "file": "dario_espera_2",
+  "cat": "espera",
+  "text": "¡Bien, Darío! Qué presencia, papá.",
+  "tts": "[bored, smug] ¡Bien, Darío! Qué presencia, papá. [scoffs]"
+ },
+ {
+  "file": "dario_espera_3",
+  "cat": "espera",
+  "text": "Sin Darío esto no es vóley, es gimnasia.",
+  "tts": "[bored, smug] Sin Darío esto no es vóley, es gimnasia. [scoffs]"
+ },
+ {
+  "file": "dario_espera_4",
+  "cat": "espera",
+  "text": "¿Nadie se la pasa a Darío? No te la puedo creer.",
+  "tts": "[bored, smug] ¿Nadie se la pasa a Darío? No te la puedo creer. [scoffs]"
+ },
+ {
+  "file": "dario_saludo_1",
+  "cat": "saludo",
+  "text": "¡Eh, vos, che! Ya llegó Darío. Ahora sí hay partido.",
+  "tts": "[smug, condescending] ¡Eh, vos, che! Ya llegó Darío. Ahora sí hay partido. [mischievously]"
+ },
+ {
+  "file": "dario_saludo_2",
+  "cat": "saludo",
+  "text": "¿Buscás pareja, flaco? Darío está libre. Por ahora.",
+  "tts": "[smug, condescending] ¿Buscás pareja, flaco? Darío está libre. Por ahora. [mischievously]"
+ },
+ {
+  "file": "dario_saludo_3",
+  "cat": "saludo",
+  "text": "¡Tranqui, che, que ya está acá Darío!",
+  "tts": "[smug, condescending] ¡Tranqui, che, que ya está acá Darío! [mischievously]"
+ },
+ {
+  "file": "dario_pide_1",
+  "cat": "pide",
+  "text": "¡Pasámela, che!",
+  "tts": "[impatient, arrogant] ¡Pasámela, che!"
+ },
+ {
+  "file": "dario_pide_2",
+  "cat": "pide",
+  "text": "¡Pásamela, pásamela!",
+  "tts": "[impatient, arrogant] ¡Pásamela, pásamela!"
+ },
+ {
+  "file": "dario_pide_3",
+  "cat": "pide",
+  "text": "¡Acá, acá! ¡Dásela a Darío!",
+  "tts": "[impatient, arrogant] ¡Acá, acá! ¡Dásela a Darío!"
+ },
+ {
+  "file": "dario_pide_4",
+  "cat": "pide",
+  "text": "Dale, boludo, que Darío está solo. ¡Pasámela!",
+  "tts": "[impatient, arrogant] Dale, boludo, que Darío está solo. ¡Pasámela!"
+ },
+ {
+  "file": "dario_pide_5",
+  "cat": "pide",
+  "text": "¿Y? ¿Me la pasás o te la llevás a tu casa?",
+  "tts": "[impatient, arrogant] ¿Y? ¿Me la pasás o te la llevás a tu casa?"
+ },
+ {
+  "file": "dario_ego_1",
+  "cat": "ego",
+  "text": "¡Bien, Darío!",
+  "tts": "[smug, self-satisfied] ¡Bien, Darío! [laughs]"
+ },
+ {
+  "file": "dario_ego_2",
+  "cat": "ego",
+  "text": "¡Qué bien jugás, Darío! Un animal.",
+  "tts": "[smug, self-satisfied] ¡Qué bien jugás, Darío! Un animal. [laughs]"
+ },
+ {
+  "file": "dario_ego_3",
+  "cat": "ego",
+  "text": "Darío no falla, viste. Falla la arena.",
+  "tts": "[smug, self-satisfied] Darío no falla, viste. Falla la arena. [laughs]"
+ },
+ {
+  "file": "dario_ego_4",
+  "cat": "ego",
+  "text": "Cincuenta y pico, che, y mirá qué lomo.",
+  "tts": "[smug, self-satisfied] Cincuenta y pico, che, y mirá qué lomo. [laughs]"
+ },
+ {
+  "file": "dario_ego_5",
+  "cat": "ego",
+  "text": "A Darío lo quiso Boca. Darío dijo que no.",
+  "tts": "[smug, self-satisfied] A Darío lo quiso Boca. Darío dijo que no. [laughs]"
+ },
+ {
+  "file": "dario_ego_6",
+  "cat": "ego",
+  "text": "Grande, Darío. Un fenómeno.",
+  "tts": "[smug, self-satisfied] Grande, Darío. Un fenómeno. [laughs]"
+ },
+ {
+  "file": "dario_ego_7",
+  "cat": "ego",
+  "text": "¡Yo soy el mejor de la playa, che!",
+  "tts": "[smug, self-satisfied] ¡Yo soy el mejor de la playa, che! [laughs]"
+ },
+ {
+  "file": "dario_ego_8",
+  "cat": "ego",
+  "text": "¡Qué bien, Daríooo!",
+  "tts": "[smug, self-satisfied] ¡Qué bien, Daríooo! [laughs]"
+ },
+ {
+  "file": "dario_ego_9",
+  "cat": "ego",
+  "text": "El mejor de la playa. ¿De cuál? De todas, papá.",
+  "tts": "[smug, self-satisfied] El mejor de la playa. ¿De cuál? De todas, papá. [laughs]"
+ },
+ {
+  "file": "dario_ego_10",
+  "cat": "ego",
+  "text": "A esta playa le van a poner mi nombre, viste.",
+  "tts": "[smug, self-satisfied] A esta playa le van a poner mi nombre, viste. [laughs]"
+ },
+ {
+  "file": "dario_ego_11",
+  "cat": "ego",
+  "text": "No es arrogancia, pibe. Es información.",
+  "tts": "[smug, self-satisfied] No es arrogancia, pibe. Es información. [laughs]"
+ },
+ {
+  "file": "dario_ego_12",
+  "cat": "ego",
+  "text": "¡Daríooo, Daríooo! ¿Escuchás? Es la hinchada.",
+  "tts": "[smug, self-satisfied] ¡Daríooo, Daríooo! ¿Escuchás? Es la hinchada. [laughs]"
+ },
+ {
+  "file": "dario_saque_1",
+  "cat": "saque",
+  "text": "¿Viste este saque? ¡Qué bien, Daríooo!",
+  "tts": "[smug, showing off] ¿Viste este saque? ¡Qué bien, Daríooo! [laughs]"
+ },
+ {
+  "file": "dario_saque_2",
+  "cat": "saque",
+  "text": "¡Mirá qué saque, papá! El mejor de la playa.",
+  "tts": "[smug, showing off] ¡Mirá qué saque, papá! El mejor de la playa. [laughs]"
+ },
+ {
+  "file": "dario_saque_3",
+  "cat": "saque",
+  "text": "¿Viste ese saque? No, claro. Iba muy rápido.",
+  "tts": "[smug, showing off] ¿Viste ese saque? No, claro. Iba muy rápido. [laughs]"
+ },
+ {
+  "file": "dario_insulto_1",
+  "cat": "insulto",
+  "text": "¡Muerto de hambre!",
+  "tts": "[contemptuous, condescending] ¡Muerto de hambre! [scoffs]"
+ },
+ {
+  "file": "dario_insulto_2",
+  "cat": "insulto",
+  "text": "Así no se puede, che. ¡Muerto de hambre!",
+  "tts": "[contemptuous, condescending] Así no se puede, che. ¡Muerto de hambre! [scoffs]"
+ },
+ {
+  "file": "dario_insulto_3",
+  "cat": "insulto",
+  "text": "Con este nivel, Darío se aburre, viste.",
+  "tts": "[contemptuous, condescending] Con este nivel, Darío se aburre, viste. [scoffs]"
+ },
+ {
+  "file": "dario_insulto_4",
+  "cat": "insulto",
+  "text": "Darío te lo perdona, pibe. Esta vez.",
+  "tts": "[contemptuous, condescending] Darío te lo perdona, pibe. Esta vez. [scoffs]"
+ },
+ {
+  "file": "dario_insulto_5",
+  "cat": "insulto",
+  "text": "¡Sos de madera, pibe! Te riegan y crecés.",
+  "tts": "[contemptuous, condescending] ¡Sos de madera, pibe! Te riegan y crecés. [scoffs]"
+ },
+ {
+  "file": "dario_insulto_6",
+  "cat": "insulto",
+  "text": "¡Tenés dos ladrillos en las manos, boludo!",
+  "tts": "[contemptuous, condescending] ¡Tenés dos ladrillos en las manos, boludo! [scoffs]"
+ },
+ {
+  "file": "dario_insulto_7",
+  "cat": "insulto",
+  "text": "¡Jugás peor que mi abuela, y está muerta!",
+  "tts": "[contemptuous, condescending] ¡Jugás peor que mi abuela, y está muerta! [scoffs]"
+ },
+ {
+  "file": "dario_insulto_8",
+  "cat": "insulto",
+  "text": "¡Qué pecho frío, che! Ni al sol te calentás.",
+  "tts": "[contemptuous, condescending] ¡Qué pecho frío, che! Ni al sol te calentás. [scoffs]"
+ },
+ {
+  "file": "dario_insulto_9",
+  "cat": "insulto",
+  "text": "¡Saltás menos que una baldosa, pelotudo!",
+  "tts": "[contemptuous, condescending] ¡Saltás menos que una baldosa, pelotudo! [scoffs]"
+ },
+ {
+  "file": "dario_insulto_10",
+  "cat": "insulto",
+  "text": "La red tiene más reflejos que vos, salame.",
+  "tts": "[contemptuous, condescending] La red tiene más reflejos que vos, salame. [scoffs]"
+ },
+ {
+  "file": "dario_insulto_11",
+  "cat": "insulto",
+  "text": "¡Sos un queso! Con vos hacemos una picada.",
+  "tts": "[contemptuous, condescending] ¡Sos un queso! Con vos hacemos una picada. [scoffs]"
+ },
+ {
+  "file": "dario_insulto_12",
+  "cat": "insulto",
+  "text": "Darío con una mano y un mate te gana, gil.",
+  "tts": "[contemptuous, condescending] Darío con una mano y un mate te gana, gil. [scoffs]"
+ },
+ {
+  "file": "dario_insulto_13",
+  "cat": "insulto",
+  "text": "Vos jugás al vóley. Darío ES el vóley, nabo.",
+  "tts": "[contemptuous, condescending] Vos jugás al vóley. Darío ES el vóley, nabo. [scoffs]"
+ },
+ {
+  "file": "dario_insulto_14",
+  "cat": "insulto",
+  "text": "Con Darío soñás. Con vos, pesadillas, che.",
+  "tts": "[contemptuous, condescending] Con Darío soñás. Con vos, pesadillas, che. [scoffs]"
+ },
+ {
+  "file": "dario_insulto_15",
+  "cat": "insulto",
+  "text": "Maradona del vóley me dicen. A vos, nada.",
+  "tts": "[contemptuous, condescending] Maradona del vóley me dicen. A vos, nada. [scoffs]"
+ },
+ {
+  "file": "dario_golpe_1",
+  "cat": "golpe",
+  "text": "¡Vos pegás como una nena!",
+  "tts": "[mocking, arrogant] ¡Vos pegás como una nena! [laughs]"
+ },
+ {
+  "file": "dario_golpe_2",
+  "cat": "golpe",
+  "text": "¿Eso es un golpe? ¡Así rematás, muerto!",
+  "tts": "[mocking, arrogant] ¿Eso es un golpe? ¡Así rematás, muerto! [laughs]"
+ },
+ {
+  "file": "dario_golpe_3",
+  "cat": "golpe",
+  "text": "¡Ni con un bate le pegás bien, pelotudo!",
+  "tts": "[mocking, arrogant] ¡Ni con un bate le pegás bien, pelotudo! [laughs]"
+ },
+ {
+  "file": "dario_golpe_4",
+  "cat": "golpe",
+  "text": "¡Pegás como sacás: para el orto!",
+  "tts": "[mocking, arrogant] ¡Pegás como sacás: para el orto! [laughs]"
+ },
+ {
+  "file": "dario_golpe_5",
+  "cat": "golpe",
+  "text": "¡La concha de la lora! ¡Y sigo siendo mejor!",
+  "tts": "[mocking, arrogant] ¡La concha de la lora! ¡Y sigo siendo mejor! [laughs]"
+ },
+ {
+  "file": "dario_golpe_6",
+  "cat": "golpe",
+  "text": "Darío sangra, pero no pierde, forro.",
+  "tts": "[mocking, arrogant] Darío sangra, pero no pierde, forro. [laughs]"
+ },
+ {
+  "file": "dario_golpe_7",
+  "cat": "golpe",
+  "text": "¡Dale, otra! Mi vieja pega más fuerte, gil.",
+  "tts": "[mocking, arrogant] ¡Dale, otra! Mi vieja pega más fuerte, gil. [laughs]"
+ },
+ {
+  "file": "dario_golpe_8",
+  "cat": "golpe",
+  "text": "¿Eso fue un batazo o una caricia, bombón?",
+  "tts": "[mocking, arrogant] ¿Eso fue un batazo o una caricia, bombón? [laughs]"
+ },
+ {
+  "file": "dario_golpe_9",
+  "cat": "golpe",
+  "text": "¡Mi sobrina de cinco pega más fuerte, che!",
+  "tts": "[mocking, arrogant] ¡Mi sobrina de cinco pega más fuerte, che! [laughs]"
+ },
+ {
+  "file": "dario_golpe_10",
+  "cat": "golpe",
+  "text": "¡Uy, qué miedo! Me despeinaste el gorro, nena.",
+  "tts": "[mocking, arrogant] ¡Uy, qué miedo! Me despeinaste el gorro, nena. [laughs]"
+ },
+ {
+  "file": "dario_buena_1",
+  "cat": "buena",
+  "text": "¡Bien, Darío! ¡Qué toque, papá!",
+  "tts": "[smug, showing off] ¡Bien, Darío! ¡Qué toque, papá!"
+ },
+ {
+  "file": "dario_buena_2",
+  "cat": "buena",
+  "text": "¿Viste eso, pibe? Eso es Darío.",
+  "tts": "[smug, showing off] ¿Viste eso, pibe? Eso es Darío."
+ },
+ {
+  "file": "dario_buena_3",
+  "cat": "buena",
+  "text": "¡Golazo de Darío! Bueno, de vóley.",
+  "tts": "[smug, showing off] ¡Golazo de Darío! Bueno, de vóley."
+ },
+ {
+  "file": "dario_buena_4",
+  "cat": "buena",
+  "text": "¡Bien, Darío! Dale, otra. ¡Pasámela!",
+  "tts": "[smug, showing off] ¡Bien, Darío! Dale, otra. ¡Pasámela!"
+ },
+ {
+  "file": "dario_mala_1",
+  "cat": "mala",
+  "text": "¿Eso es un pase, che? ¡Muerto de hambre!",
+  "tts": "[annoyed, condescending] ¿Eso es un pase, che? ¡Muerto de hambre! [sighs]"
+ },
+ {
+  "file": "dario_mala_2",
+  "cat": "mala",
+  "text": "¡Me la tiraste a los pies, muerto de hambre!",
+  "tts": "[annoyed, condescending] ¡Me la tiraste a los pies, muerto de hambre! [sighs]"
+ },
+ {
+  "file": "dario_mala_3",
+  "cat": "mala",
+  "text": "Darío llegó. La que no llegó fue la pelota.",
+  "tts": "[annoyed, condescending] Darío llegó. La que no llegó fue la pelota. [sighs]"
+ },
+ {
+  "file": "dario_partido_1",
+  "cat": "partido",
+  "text": "Jugá tranquilo, pibe, que Darío te dirige.",
+  "tts": "[slow, patronizing] Jugá tranquilo, pibe, que Darío te dirige."
+ },
+ {
+  "file": "dario_partido_2",
+  "cat": "partido",
+  "text": "Mirá y aprendé. Bueno, jugá, que Darío mira.",
+  "tts": "[slow, patronizing] Mirá y aprendé. Bueno, jugá, que Darío mira."
+ },
+ {
+  "file": "dario_punto_1",
+  "cat": "punto",
+  "text": "¡Bien, Darío! Eso te lo enseñé yo.",
+  "tts": "[smug, self-satisfied] ¡Bien, Darío! Eso te lo enseñé yo."
+ },
+ {
+  "file": "dario_punto_2",
+  "cat": "punto",
+  "text": "¡Punto de Darío, che!",
+  "tts": "[smug, self-satisfied] ¡Punto de Darío, che!"
+ },
+ {
+  "file": "dario_punto_3",
+  "cat": "punto",
+  "text": "¡Qué bien dirigís, Darío!",
+  "tts": "[smug, self-satisfied] ¡Qué bien dirigís, Darío!"
+ },
+ {
+  "file": "dario_fallo_1",
+  "cat": "fallo",
+  "text": "¡Muerto de hambre!",
+  "tts": "[dismissive, contemptuous] ¡Muerto de hambre! [sighs]"
+ },
+ {
+  "file": "dario_fallo_2",
+  "cat": "fallo",
+  "text": "Esa Darío la levantaba dormido, viste.",
+  "tts": "[dismissive, contemptuous] Esa Darío la levantaba dormido, viste. [sighs]"
+ },
+ {
+  "file": "dario_fallo_3",
+  "cat": "fallo",
+  "text": "¡Pero corré, che, muerto de hambre!",
+  "tts": "[dismissive, contemptuous] ¡Pero corré, che, muerto de hambre! [sighs]"
+ },
+ {
+  "file": "dario_ganado_1",
+  "cat": "ganado",
+  "text": "¡Ganó Darío, papá! Vos también ayudaste.",
+  "tts": "[smug, patronizing] ¡Ganó Darío, papá! Vos también ayudaste. [laughs]"
+ },
+ {
+  "file": "dario_perdido_1",
+  "cat": "perdido",
+  "text": "Perdiste vos, pibe. Darío no perdió nunca.",
+  "tts": "[dismissive, arrogant] Perdiste vos, pibe. Darío no perdió nunca. [scoffs]"
+ },
+ {
+  "file": "dario_adios_1",
+  "cat": "adios",
+  "text": "¿Ya te vas, che? ¡Muerto de hambre!",
+  "tts": "[dismissive, bored] ¿Ya te vas, che? ¡Muerto de hambre! [scoffs]"
+ },
+ {
+  "file": "dario_adios_2",
+  "cat": "adios",
+  "text": "Andá, andá. La cancha es de Darío.",
+  "tts": "[dismissive, bored] Andá, andá. La cancha es de Darío. [scoffs]"
+ }
+]

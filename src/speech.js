@@ -1,13 +1,17 @@
 /**
  * Bocadillo de diálogo sobre un personaje y su voz.
  *
- * AGENTE CODIFICADOR: lee AGENTS.md antes de tocar este archivo. La voz es la
+ * AGENTE CODIFICADOR: lee AGENTS.md antes de tocar este archivo. Si el estado
+ * trae `clip` (ruta en public/media), suena ese audio grabado. Si no, la voz es la
  * del propio dispositivo (Web Speech) y solo se usan voces locales: el juego no
  * hace peticiones externas. Si el dispositivo no trae voz argentina, accent()
  * reescribe la frase para que otra voz en español la diga con acento porteño. Sin voz local en español queda solo el texto.
  */
 import * as T from 'three'
+import {mediaUrl} from './media.js'
 
+/** 10 ms de silencio: el primer toque desbloquea el audio en móviles. */
+const SILENCE='data:audio/wav;base64,UklGRnQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YVAAAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA=='
 const ACCENTS=['es-AR','es-UY','es-419','es-MX','es-US','es-ES']
 const code=v=>v.lang.replace('_','-')
 /** 0 voz de hombre natural, 1 voz de hombre sintética, 2 de mujer o sin identificar. */
@@ -33,8 +37,15 @@ export function accent(text,lang='es-ES'){
 /** @param {HTMLElement} el elemento del bocadillo, con un hijo `span` para el texto */
 export function createSpeech(el,camera){
   const synth=globalThis.speechSynthesis,head=new T.Vector3(),text=el.querySelector('span')
+  const player=typeof Audio==='undefined'?null:new Audio()
   let said=0,voiceOn=false
   synth?.getVoices() // el navegador las carga en segundo plano
+  /** Audio grabado; si falla al cargar, la voz del dispositivo. */
+  function play(clip,phrase){
+    synth?.cancel()
+    player.src=mediaUrl(clip)
+    player.play().catch(e=>{if(e.name!=='AbortError')speak(phrase)}) // AbortError: lo cortó otra frase
+  }
   function speak(phrase){
     const voice=voiceOn&&synth&&pickVoice(synth.getVoices())
     if(!voice)return
@@ -47,17 +58,26 @@ export function createSpeech(el,camera){
     /** Se llama al pulsar el altavoz: los móviles exigen un toque antes de hablar. */
     enable(on){
       voiceOn=on
+      player?.pause()
+      if(on&&player){ // el toque desbloquea también el audio grabado
+        player.muted=true
+        player.src=SILENCE
+        player.play().catch(()=>{}).finally(()=>{player.muted=false})
+      }
       if(!synth)return
       synth.cancel()
       if(on)synth.speak(new SpeechSynthesisUtterance(''))
     },
-    hush(){synth?.cancel()},
+    hush(){synth?.cancel();player?.pause()},
     /** Coloca el bocadillo sobre la cabeza, sin salirse de la pantalla. */
     update(state,person,far){
       if(state.said!==said){
         said=state.said
         text.textContent=state.phrase
-        if(!far)speak(state.phrase)
+        if(!far&&voiceOn){
+          if(state.clip&&player)play(state.clip,state.phrase)
+          else speak(state.phrase)
+        }
       }
       head.copy(person.position)
       head.y+=2.02

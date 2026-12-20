@@ -29,3 +29,7 @@ licencia CC0 1.0. Color y opacidad unidos en un PNG con transparencia.
 Creado para este juego y cedido como CC0 1.0 (dominio público) a quien lo
 quiera reutilizar: textura de cabello procedural (src/actors/hair.js) y
 sombreado de piel con translucidez, poro y rasgos faciales (src/actors/skin.js).
+
+Voz de Darío (voces/dario/), generada con ElevenLabs (modelo eleven_v4_turbo)
+para este juego, con la cuenta del autor. Un mp3 por frase de src/dario.js;
+voces/dario/frases.json guarda el texto y los tags enviados.

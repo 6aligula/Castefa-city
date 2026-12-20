@@ -387,7 +387,7 @@ async function start(){
     player:{x:player.position.x,y:player.position.y,z:player.position.z},
     car:{x:car.position.x,z:car.position.z,v:carState.v,yaw:carState.yaw},
     match:{active:game.active,phase:game.phase,score:game.score,opponent:game.opponent},
-    dario:{mode:dario.state.mode,topic:dario.state.topic,phrase:dario.state.phrase,passes:dario.state.passes,hits:dario.state.hits,down:dario.state.down,x:dario.person.position.x,z:dario.person.position.z},
+    dario:{mode:dario.state.mode,topic:dario.state.topic,phrase:dario.state.phrase,clip:dario.state.clip,passes:dario.state.passes,hits:dario.state.hits,down:dario.state.down,x:dario.person.position.x,z:dario.person.position.z},
     bat:{swing:bat.state.swing,hits:bat.state.hits},
     render:{post:post.enabled,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,fps:Math.round(fps)}
   })}

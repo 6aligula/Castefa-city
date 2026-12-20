@@ -37,6 +37,13 @@ export const PHRASES={
   perdido:['Perdiste vos, pibe. Darío no perdió nunca.'],
   adios:['¿Ya te vas, che? ¡Muerto de hambre!','Andá, andá. La cancha es de Darío.']
 }
+/**
+ * Audio grabado de cada frase (ElevenLabs, voz arrogante): public/media/voces/dario/dario_<tema>_<n>.mp3,
+ * con n desde 1 en el orden de PHRASES. Si cambias o añades una frase, regenera su audio
+ * (skill .claude/skills/elevenlabs-voces).
+ * @param {string} topic @param {number} i índice en PHRASES[topic]
+ */
+export const clipFor=(topic,i)=>`voces/dario/dario_${topic}_${i+1}.mp3`
 /** Orden de la charla junto al jugador. */
 const CHAT=['pide','ego','insulto','saque','ego','insulto','pide','saque','insulto','ego']
 /** Con cada batazo insulta más y calla menos, hasta este nivel. */
@@ -109,7 +116,7 @@ export function createDario(scene,solids){
   at.set(HOME.x,.012,HOME.z)
   person.rotation.y=1.2
   scene.add(person,ball)
-  const state={mode:'espera',phrase:'',topic:'',said:0,left:0,canPass:false,throwing:0,passes:0,hits:0,rage:0,down:false}
+  const state={mode:'espera',phrase:'',clip:'',topic:'',said:0,left:0,canPass:false,throwing:0,passes:0,hits:0,rage:0,down:false}
   const last={},goal=new T.Vector3(HOME.x,0,HOME.z)
   let wait=4,chat=0,cheer=0,hit=0,toss=null,fall=null,playing=false,score=0,opponent=0
 
@@ -119,6 +126,7 @@ export function createDario(scene,solids){
     if(i===last[topic])i=(i+1)%list.length
     last[topic]=i
     state.phrase=list[i]
+    state.clip=clipFor(topic,i)
     state.topic=topic
     state.said++
     state.left=1.7+state.phrase.length*.055

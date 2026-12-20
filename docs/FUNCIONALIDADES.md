@@ -86,6 +86,7 @@ fila. Cada fila dice cómo se comprueba:
 | F-DAR-02 | Habla en bocadillos: pide el balón, se felicita en tercera persona, presume de saque (con el gesto) y protesta; con el sonido activado usa una voz local del dispositivo, de hombre si la hay (si no, más grave), y con pronunciación porteña cuando no es argentina (`accent`), sin peticiones externas | unit `dario.test.js`, nav |
 | F-DAR-03 | Q o el botón «Pásasela a Darío»: devuelve dos de cada tres pases; el tercero lo falla y la culpa es del jugador | unit `dario.test.js`, nav `dario-pase.jpg` |
 | F-DAR-05 | Un batazo tumba a Darío, que es inmortal: insulta desde el suelo (donde también se le puede dar), se levanta y, con cada golpe, insulta más, calla menos, se tambalea y lleva más sangre de dibujos animados (`blood.js`; se quita con `BLOOD=false`) | unit `bat.test.js`, nav `bate.jpg` |
+| F-DAR-06 | Con el sonido activado, cada frase suena con su audio grabado (voz arrogante de ElevenLabs, `public/media/voces/dario/`, incrustado en la demo); si un audio no carga, la voz local del dispositivo | unit `dario.test.js`, nav (`clip` del estado se sirve) |
 | F-DAR-04 | Durante el partido comenta los puntos desde la banda | unit `dario.test.js`, visual `partido.jpg` |
 
 ## Rendimiento

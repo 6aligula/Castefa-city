@@ -13,7 +13,7 @@ function asset(url, base = dist) {
 }
 
 const types = {'.woff2':'font/woff2', '.woff':'font/woff', '.svg':'image/svg+xml', '.png':'image/png',
-  '.jpg':'image/jpeg', '.hdr':'application/octet-stream'}
+  '.jpg':'image/jpeg', '.hdr':'application/octet-stream', '.mp3':'audio/mpeg'}
 function dataUrl(file) {
   const type = types[extname(file)]
   if (!type) throw Error('Formato sin empaquetar: ' + file)

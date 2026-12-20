@@ -101,6 +101,12 @@ try {
   await page.locator('#bubble').waitFor({state:'visible',timeout:15000})
   await page.locator('#pass').waitFor({state:'visible',timeout:15000})
   await capture('dario')
+  // [F-DAR-06] La frase que dice trae su audio grabado y la página lo tiene.
+  assert.ok(await page.evaluate(async()=>{
+    const clip=window.castefa.state().dario.clip,el=document.getElementById('offline-media')
+    if(!clip)return false
+    return el?Boolean(JSON.parse(el.textContent)[clip]):(await fetch('./media/'+clip)).ok
+  }),'audio de la frase de Darío')
   if(mobile)await page.tap('#pass')
   else await key('q')
   await page.waitForFunction(()=>window.castefa.state().dario.topic==='buena',null,{timeout:15000})
