@@ -32,6 +32,7 @@ export const WALKER = {
 export const SURFACES = {
   paved: {speed: 1, grip: 1},
   sand: {speed: .86, grip: .62},   // la arena seca hunde el pie y resta tracción
+  water: {speed: .42, grip: .45},  // vadear: el agua frena las piernas
 }
 
 /**

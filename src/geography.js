@@ -21,6 +21,13 @@ function curve(pts,x){
 }
 export const shore=x=>curve(coast,x)
 export const walkZ=x=>curve(front,x)
+/** Máximo que se puede adentrar a pie en el mar desde la orilla, m. */
+export const WADE=9
+/**
+ * Profundidad del agua a pie: la playa de Castelldefels baja suave, unos
+ * 13 cm por metro en el juego, hasta cubrir por la cintura. 0 en seco.
+ */
+export const waterDepth=(x,z)=>clamp((z-shore(x)-.3)*.13,0,.95)
 // Fenced dunes between the slab promenade and the open sand. They stay shallow
 // in front of El Péndulo and the volleyball courts, as on Lluminetes beach.
 const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)}

@@ -72,6 +72,13 @@ try {
     await page.waitForTimeout(500)
     assert.ok(walking>2&&running>walking*1.3,'andar '+walking.toFixed(1)+' correr '+running.toFixed(1))
     assert.ok((await state()).speed<.1,'se detiene al soltar')
+    // [F-FIS-10] Desde el inicio, A lleva hacia el mar: el agua frena y hunde el cuerpo.
+    await hold(['a'],12000)
+    const sea=await state()
+    assert.ok(sea.player.y<-.3,'dentro del agua: y='+sea.player.y.toFixed(2))
+    await capture('mar')
+    await key('Escape')
+    await click('#reset')
   }
   await click('#audio')
   await click('#minimap')

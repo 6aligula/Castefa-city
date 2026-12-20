@@ -102,3 +102,14 @@ test('F-FIS-08 El coche gira menos a más velocidad y rebota al chocar',()=>{
   assert.ok(s.v<0&&s.v>-3)
   assert.equal(s.pos.z,0)
 })
+
+test('F-FIS-10 En el mar el agua frena y el cuerpo se hunde con la profundidad',async ()=>{
+  const {waterDepth,shore,WADE}=await import('../src/geography.js')
+  assert.equal(waterDepth(0,shore(0)-1),0)
+  assert.ok(waterDepth(0,shore(0)+3)>.2)
+  assert.ok(waterDepth(0,shore(0)+WADE)<=.95)
+  const dry=createWalker({x:0,y:0,z:0}),wet=createWalker({x:0,y:0,z:0})
+  run(dry,{x:1,z:0},2,{...open,surface:()=>SURFACES.sand})
+  run(wet,{x:1,z:0},2,{...open,surface:()=>SURFACES.water})
+  assert.ok(wet.vx<dry.vx*.6)
+})

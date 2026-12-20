@@ -31,7 +31,7 @@ import {makeTracks} from './tracks.js'
 import {populate} from './life.js'
 import {createSound} from './sound.js'
 import {createRadar} from './radar.js'
-import {Solids, parseGeo, dist, shore, walkZ, bounds, spawn, courts, nearestCourt, parkCar, segmentDistance, roadWidth} from './geography.js'
+import {Solids, parseGeo, dist, shore, walkZ, waterDepth, WADE, bounds, spawn, courts, nearestCourt, parkCar, segmentDistance, roadWidth} from './geography.js'
 import {clamp} from './shapes.js'
 import {createWalker,resetWalker,stepWalker,createCarState,stepCar,SURFACES} from './physics.js'
 import {createFollowCamera} from './camera.js'
@@ -250,7 +250,7 @@ async function start(){
   $('tap').onpointerup=$('tap').onpointercancel=()=>keys.delete('Space')
 
   function allowed(x,z,r,y=0){
-    if(x<bounds.west||x>bounds.east||z<bounds.north||z>shore(x)+.4||driving()&&z>walkZ(x)-2.5)return false
+    if(x<bounds.west||x>bounds.east||z<bounds.north||z>shore(x)+(driving()?.4:WADE)||driving()&&z>walkZ(x)-2.5)return false
     return !solids.blocked(x,z,r,y)
   }
   function canWalk(x,z){
@@ -265,16 +265,18 @@ async function start(){
     let wx=-z*Math.sin(yaw)-x*Math.cos(yaw),wz=-z*Math.cos(yaw)+x*Math.sin(yaw)
     if(len>1){wx/=len;wz/=len}
     const heading=player.rotation.y
-    const ev=stepWalker(walker,{x:wx,z:wz,run,jump:pulse},dt,{
+    const wet=waterDepth(player.position.x,player.position.z)
+    const ev=stepWalker(walker,{x:wx,z:wz,run,jump:pulse&&wet<.35},dt,{
       canMove:canWalk,
-      surface:(x,z)=>z>walkZ(x)+2.5?SURFACES.sand:SURFACES.paved
+      surface:(x,z)=>waterDepth(x,z)>.05?SURFACES.water:z>walkZ(x)+2.5?SURFACES.sand:SURFACES.paved
     })
     if(ev.jumped)sound.play('jump')
     if(len>.05||ev.speed>.3)player.rotation.y=lerpAngle(player.rotation.y,ev.speed>.3?walker.heading:Math.atan2(wx,wz),1-Math.exp(-15*dt))
     const turn=Math.atan2(Math.sin(player.rotation.y-heading),Math.cos(player.rotation.y-heading))/Math.max(dt,1e-4)
     pace=ev.speed
     const p=player.position
-    p.y=walker.lift+(p.z>walkZ(p.x)+2.5?.012:.036)
+    // In the sea the body sinks with the depth, up to the waist.
+    p.y=walker.lift+(p.z>walkZ(p.x)+2.5?.012:.036)-waterDepth(p.x,p.z)
     player.userData.animate(time,pace,walker.lift?'jump':pace>5?'run':pace>.05?'walk':'idle',{accel:ev.accel,turn,landed:ev.landed})
   }
   /** Coche: modelo de bicicleta con motor, frenos y resistencias (physics.js). */
