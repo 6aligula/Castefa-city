@@ -84,7 +84,7 @@ function buildPerson(id, slim, armX, hipX, swim = false, detail = 1) {
   g.joint = 1
   torso(g, id, skin, slim, shirt, shorts, swim)
   g.joint = 2
-  head(g, id, skin, hair, slim && id % 3 !== 2)
+  head(g, id, skin, hair, slim && id % 3 !== 2, !slim && id % 3 === 1)
   for (const s of [-1, 1]) {
     const thigh = s === -1 ? 3 : 8
     const calf = thigh + 1, foot = thigh + 2, arm = thigh + 3, elbow = thigh + 4

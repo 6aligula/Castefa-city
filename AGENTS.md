@@ -54,7 +54,7 @@ Convenciones:
 - **Rendimiento**: el decorado va en `Batch`, una malla por bloque de 100 m.
   Evita crear mallas sueltas por objeto. Usa el detalle `fine` solo cerca.
 - **Personas**: cada color de la malla de una persona necesita tipo de superficie
-  (`surfaceKinds` en `actors/head.js`): 0 tela, 1 piel, 2 pelo, 3 brillo. Las
+  (`surfaceKinds` en `actors/head.js`): 0 tela, 1 piel, 2 pelo, 3 brillo, 4 piel con barba. Las
   piezas finas (dedos, mechones) van solo en el detalle cercano (`DETAIL_DISTANCE`).
 - **Transparencias**: los materiales con `alphaTest` o `transparent` quedan fuera
   de la oclusión ambiental (`post.js`); no hace falta marcarlos.

@@ -24,9 +24,10 @@ import { HEAD_SCALE } from './head.js'
 export function personMaterial() {
   const m = cloth(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .82, metalness: 0 }),
     'step(.5, vKind) < .5 ? 1. : 0.', `
-    float isSkin = 1. - step(.5, abs(vKind - 1.));
+    float isBeard = 1. - step(.5, abs(vKind - 4.));
+    float isSkin = 1. - step(.5, abs(vKind - 1.)) + isBeard;
     float isHair = 1. - step(.5, abs(vKind - 2.));
-    float isGloss = step(2.5, vKind);
+    float isGloss = step(2.5, vKind) * (1. - isBeard);
     vec3 q = sPos;
     // Skin: fine pores, larger blotches (sun, flush) and slightly redder lips/cheeks.
     float pores = sNoise(q * 420.) * .6 + sNoise(q * 190.) * .4;
@@ -45,6 +46,16 @@ export function personMaterial() {
     float underNose = exp(-(hq.x * hq.x / .0004 + (hq.y - 1.594) * (hq.y - 1.594) / .00003));
     diffuseColor.rgb *= 1. - face * (socket * .2 + underNose * .1);
     diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.07, .9, .88), face * cheek * .55);
+    // Stubble: jaw, chin and moustache, a fine grain of dark hair roots.
+    // Beard line: under the nose in the middle, dipping over the cheeks and
+    // rising along the jaw to the sideburns.
+    float ax = abs(hq.x);
+    float top = 1.591 - .006 * smoothstep(.015, .04, ax) + .048 * smoothstep(.05, .1, ax);
+    float jawLine = smoothstep(top + .005, top - .004, hq.y) * smoothstep(-.03, .01, hq.z);
+    float lipGap = exp(-(hq.x * hq.x / .00025 + (hq.y - 1.58) * (hq.y - 1.58) / .00001));
+    float roots = .55 + .45 * sNoise(q * 900.);
+    float stubble = isBeard * clamp(jawLine - lipGap, 0., 1.) * roots;
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.13, .09, .075), stubble * .55);
     // Hair: thin strands running down the head, with lighter tips.
     float strand = sNoise(vec3(q.x * 520., q.y * 26., q.z * 520.));
     diffuseColor.rgb *= 1. + isHair * ((strand - .5) * .45 + smoothstep(.6, .9, sNoise(q * 60.)) * .12);
@@ -59,10 +70,10 @@ export function personMaterial() {
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         roughnessFactor = mix(roughnessFactor, .52 + (sStrand - .5) * .1, sSkin);
         roughnessFactor = mix(roughnessFactor, .62 + sStrand * .2, sHair);
-        roughnessFactor = mix(roughnessFactor, .3, sGloss);`)
+        roughnessFactor = mix(roughnessFactor, .4, sGloss);`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         // Dark hair and the eyes would mirror the bright sky and turn grey.
-        reflectedLight.indirectSpecular *= 1. - .75 * sHair - .5 * sGloss;
+        reflectedLight.indirectSpecular *= 1. - .75 * sHair - .8 * sGloss;
         #if NUM_DIR_LIGHTS > 0
         {
           // Cheap subsurface scattering: wrapped sunlight minus plain Lambert

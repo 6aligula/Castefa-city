@@ -28,18 +28,22 @@ const tmp = new THREE.Color(), lipTone = new THREE.Color(0xa24a44), shadowTone =
 
 /** Labios: la piel teñida de rojo, más fuerte en pieles claras. */
 export const lipColor = skin => tmp.set(skin).lerp(lipTone, .3).getHex()
+/** Piel de la cabeza con barba: el mismo tono (un bit distinto) marcado como tipo 4. */
+export const beardTone = skin => skin ^ 1
 /** Párpado y pliegue: la piel algo más oscura. */
 export const lidColor = skin => tmp.set(skin).lerp(shadowTone, .12).getHex()
 
 /**
- * Clasificador de colores para Shapes.kindOf: 0 tela, 1 piel, 2 pelo, 3 brillo.
+ * Clasificador de colores para Shapes.kindOf: 0 tela, 1 piel, 2 pelo, 3 brillo,
+ * 4 piel con barba de pocos días (skin.js la dibuja en mandíbula y bigote).
  * @param {number} skin
  * @param {number} hair
  */
 export function surfaceKinds(skin, hair) {
   const skinSet = new Set([skin, lipColor(skin), lidColor(skin)])
+  const stubble = beardTone(skin)
   const gloss = new Set([sclera, ink, ...irises])
-  return tint => skinSet.has(tint) ? 1 : tint === hair ? 2 : gloss.has(tint) ? 3 : 0
+  return tint => skinSet.has(tint) ? 1 : tint === stubble ? 4 : tint === hair ? 2 : gloss.has(tint) ? 3 : 0
 }
 
 // Flat disc facing +Z (iris, pupil).
@@ -54,22 +58,23 @@ function disc(g, tint, x, y, z, r, n = 12) {
  * @param {number} skin color de piel
  * @param {number} hair color de pelo
  * @param {boolean} longHair melena recogida en coleta
+ * @param {boolean} [beard] barba de pocos días
  */
-export function head(g, id, skin, hair, longHair) {
+export function head(g, id, skin, hair, longHair, beard = false) {
   const first = g.positions.length
-  modelHead(g, id, skin, hair, longHair)
+  modelHead(g, id, skin, hair, longHair, beard)
   for (let i = first; i < g.positions.length; i += 3) {
     for (let k = 0; k < 3; k++) g.positions[i + k] = HEAD_PIVOT[k] + (g.positions[i + k] - HEAD_PIVOT[k]) * HEAD_SCALE
   }
 }
 
-function modelHead(g, id, skin, hair, longHair) {
+function modelHead(g, id, skin, hair, longHair, beard) {
   const shades = id % 4 === 2 || id % 7 === 5
   const cap = id % 6 === 4
   const fine = g.detail > 1
   // Face width and jaw vary a little per person.
   const wide = 1 + ((id * 7) % 5 - 2) * .025, jaw = 1 + ((id * 3) % 5 - 2) * .04
-  g.loft(skin, [
+  g.loft(beard ? beardTone(skin) : skin, [
     [1.512, .012, .014, 0, .06], [1.522, .034 * jaw, .034, 0, .058],
     [1.535, .052 * jaw, .056, 0, .05], [1.556, .07 * jaw, .076, 0, .034],
     [1.585, .084 * wide, .094, 0, .02], [1.625, .095 * wide, .102, 0, .018],
