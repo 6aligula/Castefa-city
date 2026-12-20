@@ -59,8 +59,8 @@ export function buildBeach(scene, solids){
     // Protected dune reserve, continuous along the whole beach as on Street
     // View: sparse small grass tufts scattered over the sand, a few low shrubs
     // and lilac sea stock, roped off on both sides. Only the boardwalks and the
-    // access paths between the volleyball courts cut through it.
-    const gap=X=>Math.abs(X-x-9)<1.6||X>11.5&&X<19.8||ACCESS.some(a=>Math.abs(X-a)<1.3)
+    // access paths between the volleyball courts (and El Péndulo's, at X −3) cut through it.
+    const gap=X=>Math.abs(X-x-9)<1.6||X>11.5&&X<19.8||Math.abs(X+3)<1.8||ACCESS.some(a=>Math.abs(X-a)<1.3)
     const zIn=X=>mix(walkZ(X)+3.1,duneZ(X)-.4,rng())
     for(let j=0;j<(near?34:18);j++){
       const X=x+rng()*100,z=zIn(X)

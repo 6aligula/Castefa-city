@@ -15,7 +15,7 @@ export { head, surfaceKinds }
 /** Material compartido de todas las personas (tela, piel, pelo y ojos). */
 export const bodyMaterial = personMaterial()
 /** Distancia (m) por debajo de la cual se usa la malla de detalle alto. */
-export const DETAIL_DISTANCE = 22
+export const DETAIL_DISTANCE = 30
 
 const people = new Map()
 export const skinTones = [0xc98155, 0xd89562, 0x8a4c35, 0xeeaf7b, 0xac6848, 0x6b3b2b, 0xe9a579]
@@ -113,12 +113,18 @@ function buildPerson(id, slim, armX, hipX, swim = false, detail = 1) {
         g.rod(skin, [tx, .012, .136], [tx, .009, .136 + len], t ? .006 : .009, 5, t ? .005 : .0075)
       }
     } else {
-    g.loft(i => i === 0 ? 0xced1ca : white, [
-      [.008, .055, .132, x, .063], [.037, .059, .139, x, .063],
-      [.081, .06, .137, x, .061], [.12, .051, .092, x, .018], [.134, .048, .064, x]
-    ])
-    g.box(navy, x, .087, -.065, .065, .045, .022)
-    g.rod(shirt, [x + s*.056, .054, -.018], [x + s*.062, .08, .068], .011, 4)
+    // Trainer: rubber sole, upper sloping down to the toe, padded collar.
+    g.loft(0xd2d3cc, [[0, .046, .14, x, .055], [.013, .049, .145, x, .055], [.027, .048, .143, x, .055]], 10)
+    g.loft(white, [[.027, .045, .138, x, .052], [.05, .046, .13, x, .046], [.076, .044, .107, x, .026],
+      [.1, .041, .076, x, .002], [.124, .042, .058, x, -.012], [.138, .044, .055, x, -.012]], 10)
+    g.loft(navy, [[.137, .041, .052, x, -.012], [.143, .037, .047, x, -.014]], 10)
+    g.box(navy, x, .085, -.074, .05, .05, .016)
+    g.rod(shirt, [x + s*.045, .045, -.03], [x + s*.047, .075, .06], .009, 4)
+    // Laces across the instep, close up only.
+    if (detail > 1) for (let k = 0; k < 4; k++) {
+      const y = .081 + k * .011, z = .072 - k * .019
+      g.rod(0xb9bdbf, [x - .018, y, z], [x + .018, y, z], .0028, 4)
+    }
     if (id === 0) {
       g.loft(i => i === 1 ? teal : white, [
         [.118, .042, .049, x], [.155, .041, .047, x],
