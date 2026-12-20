@@ -114,44 +114,106 @@ function shoreStrip(b, back, front, color, y, uv=false){
     b.face(color,[i,y,l],[i,y,L],[i+4,y,R],[i+4,y,r],uv?[i,0,i,L-l,i+4,R-r,i+4,0]:null)
   }
 }
-function makeWater(scene,uniforms){
+/**
+ * Mar: color por profundidad, olas con normales procedurales, reflejo de
+ * Fresnel del cielo fotográfico (sky.js), brillo del sol, transparencia en
+ * la orilla y espuma donde rompe. uv.x = x del mundo, uv.y = metros desde
+ * 2 m tierra adentro de la orilla.
+ */
+function makeWater(scene,uniforms,skyUniforms){
   const b=new Batch()
   shoreStrip(b,x=>shore(x)-2,()=>1450,0xffffff,.012,true)
   const m=new T.ShaderMaterial({
-    uniforms,
+    uniforms:{...uniforms,skyDay:skyUniforms.day,skyDusk:skyUniforms.dusk,mixDusk:skyUniforms.mixDusk,
+      shiftDay:skyUniforms.shiftDay,shiftDusk:skyUniforms.shiftDusk,haze:skyUniforms.haze},
+    transparent:true,
     vertexShader:`
       varying vec2 loc;
-      void main(){loc=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}
+      varying vec3 wpos;
+      void main(){
+        loc=uv;
+        wpos=(modelMatrix*vec4(position,1.)).xyz;
+        gl_Position=projectionMatrix*viewMatrix*vec4(wpos,1.);
+      }
     `,
     fragmentShader:`
+      uniform sampler2D skyDay, skyDusk;
+      uniform float mixDusk, shiftDay, shiftDusk, sunPower;
+      uniform vec3 haze, sunColor;
       varying vec2 loc;
+      varying vec3 wpos;
       ${noise}
+      vec3 lin(vec3 c){return pow(c,vec3(2.2));}
+      vec3 skyColor(vec3 v){
+        v.y=max(v.y,.004);
+        float u=atan(v.z,v.x)/${(2*Math.PI).toFixed(6)}+.5;
+        float y=asin(clamp(v.y,0.,1.))/${(Math.PI/2).toFixed(6)};
+        vec3 c=mix(textureLod(skyDay,vec2(u+shiftDay,y),4.).rgb,textureLod(skyDusk,vec2(u+shiftDusk,y),4.).rgb,mixDusk);
+        return mix(c,haze,(1.-smoothstep(0.,.09,y))*.6);
+      }
+      // Height-field slope of a few directional swells plus fine chop.
+      vec2 slope(vec2 p,float detail){
+        vec2 s=vec2(0.);
+        vec4 dirs[4];
+        dirs[0]=vec4(normalize(vec2(.15,1.)),.55,.9);
+        dirs[1]=vec4(normalize(vec2(-.35,1.)),.9,1.3);
+        dirs[2]=vec4(normalize(vec2(.7,.6)),1.7,1.9);
+        dirs[3]=vec4(normalize(vec2(-.8,.4)),3.1,2.6);
+        for(int i=0;i<4;i++){
+          float k=dirs[i].z, a=.032/k;
+          float ph=dot(dirs[i].xy,p)*k+time*dirs[i].w;
+          s+=dirs[i].xy*cos(ph)*a*k;
+        }
+        float e=.35;
+        float h0=fbm(p*1.3+time*vec2(.15,.4));
+        s+=detail*.14*vec2(fbm(p*1.3+vec2(e,0.)+time*vec2(.15,.4))-h0,fbm(p*1.3+vec2(0.,e)+time*vec2(.15,.4))-h0)/e;
+        return s;
+      }
       void main(){
         float x=loc.x;
         float z=loc.y-1.6;
         float ripple=fbm(vec2(.6*x+time*.4,z*4.+time));
+        // Swash: the waterline runs up and down the beach.
         float w=z-.32*sin(time*1.6+x*.38)-.16*sin(x*1.1+time*.8)-.25*ripple;
         if(w<0.) discard;
-        // Mediterranean tones seen from the Castelldefels promenade: pale
-        // green over the sandbar, then a muted blue rather than tropical cyan.
-        vec3 col=mix(vec3(.45,.78,.72),vec3(.11,.58,.64),smoothstep(0.,8.,w));
-        col=mix(col,vec3(.07,.38,.58),smoothstep(6.,48.,w));
-        col=mix(col,vec3(.30,.55,.72),smoothstep(48.,260.,w));
+        vec3 toEye=cameraPosition-wpos;
+        float dist=length(toEye);
+        vec3 V=toEye/dist;
+        float detail=1.-smoothstep(25.,140.,dist);
+        vec2 sl=slope(wpos.xz,detail)*mix(.25,1.,detail);
+        vec3 N=normalize(vec3(-sl.x,1.,-sl.y));
+        float NV=max(dot(N,V),0.);
+        float F=.02+.98*pow(1.-NV,5.);
+        vec3 R=reflect(-V,N);
+        vec3 refl=lin(skyColor(R));
+        // Water body: pale green over the sandbar, then Mediterranean blue.
+        vec3 body=mix(lin(vec3(.36,.72,.66)),lin(vec3(.09,.48,.56)),smoothstep(0.,8.,w));
+        body=mix(body,lin(vec3(.04,.25,.40)),smoothstep(6.,60.,w));
+        body*=.55+.45*sunPower;
+        vec3 col=mix(body,refl,F);
+        // Sun glitter: sharp highlight on the wave facets.
+        float spec=pow(max(dot(R,sunDir),0.),mix(180.,700.,detail));
+        col+=lin(sunColor)*spec*(4.5*sunPower);
+        // Breaking foam near the shore and on crests close to it.
         float phase=sin(z*1.95+time*1.9+ripple*4.+sin(x*.39+time));
-        phase*=1.-smoothstep(.2,1.4,fwidth(z));
-        col+=vec3(.042,.063,.078)*phase*ripple+vec3(.19,.26,.32)*(ripple-.55);
-        float glint=smoothstep(.69,.84,ripple+.10*phase);
         float foam=(1.-smoothstep(.12,.77,w))*smoothstep(.27,.53,ripple+.31-w*.2);
         foam+=smoothstep(.88,1.,phase)*smoothstep(.4,.6,ripple)*(1.-smoothstep(1.,9.,z));
-        col=mix(col,vec3(.97,1.,.98),clamp(foam+glint,0.,1.));
-        col=mix(col,vec3(.975,.967,.896),smoothstep(185.,950.,z));
-        // Evening light warms the water.
-        col=mix(col,col*vec3(1.07,.92,.82)+vec3(.05,.02,0.),dusk*.7);
-        gl_FragColor=vec4(col,1.);
+        foam=clamp(foam,0.,1.);
+        col=mix(col,lin(vec3(.95,.97,.96))*(.65+.35*sunPower),foam);
+        // Distance haze towards the horizon.
+        col=mix(col,lin(haze),smoothstep(260.,1300.,dist)*.85);
+        // Shallow water is see-through over the wet sand.
+        float alpha=mix(smoothstep(0.,2.6,w)*.78+.22,1.,foam);
+        alpha=max(alpha,F);
+        gl_FragColor=vec4(col,alpha);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
       }
     `
   })
-  b.mesh(scene,m,false,false)
+  m.depthWrite=false
+  const mesh=b.mesh(scene,m,false,false)
+  mesh.renderOrder=1
 }
 
 // Passeig Marítim at Lluminetes: large grey concrete slabs, two across,
@@ -175,7 +237,7 @@ function promenade(b){
  * @returns {(time:number, camera:import('three').Camera)=>void} actualización por fotograma
  */
 export function createCoast(scene, renderer, skies){
-  const uniforms={time:{value:0},grain:{value:noiseMap()},sunDir:{value:new T.Vector3(-.2,.66,.74)},dusk:{value:0}}
+  const uniforms={time:{value:0},grain:{value:noiseMap()},sunDir:{value:new T.Vector3(-.2,.66,.74)},dusk:{value:0},sunColor:{value:new T.Color()},sunPower:{value:1}}
   scene.background=new T.Color('#bfe8fb')
   scene.fog=new T.FogExp2('#fffaec',.0036)
   const sky=createSky(scene,renderer,skies), ridge=hills(scene)
@@ -208,7 +270,7 @@ export function createCoast(scene, renderer, skies){
   promenade(land)
   shoreStrip(land,x=>shore(x)-2.7,x=>shore(x)+1,0xe2bc81,.006)
   land.mesh(scene,undefined,false,true)
-  makeWater(scene,uniforms)
+  makeWater(scene,uniforms,sky.uniforms)
   const gulls=[],rng=random(219)
   for(let i=0;i<11;i++){
     const m=new Batch()
@@ -229,6 +291,8 @@ export function createCoast(scene, renderer, skies){
     sky.update(camera,light)
     uniforms.dusk.value=light.dusk
     uniforms.sunDir.value.set(...light.dir)
+    uniforms.sunColor.value.setRGB(...light.sun)
+    uniforms.sunPower.value=light.sunIntensity/2.45
     sun.color.setRGB(...light.sun,T.SRGBColorSpace);sun.intensity=light.sunIntensity
     hemi.color.setRGB(...light.sky,T.SRGBColorSpace);hemi.groundColor.setRGB(...light.ground,T.SRGBColorSpace);hemi.intensity=light.skyIntensity*.3
     scene.fog.color.setRGB(...light.fog,T.SRGBColorSpace)

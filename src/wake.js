@@ -38,7 +38,7 @@ export function createWake(scene) {
       ring.mesh.visible = live
       if (!live) continue
       ring.mesh.scale.setScalar(.35 + ring.age * (1.4 + speed * .25))
-      ring.mesh.material.opacity = (1 - ring.age) * .55 * Math.min(1, depth * 4)
+      ring.mesh.material.opacity = (1 - ring.age) * .32 * Math.min(1, depth * 4)
     }
   }
 }

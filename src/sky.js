@@ -27,7 +27,8 @@ const sunU = dir => Math.atan2(dir[2], dir[0]) / TAU + .5
  * @param {T.Scene} scene
  * @param {T.WebGLRenderer} renderer
  * @param {{day:{photo:T.Texture,hdr:T.DataTexture},dusk:{photo:T.Texture,hdr:T.DataTexture}}} skies
- * @returns {{mesh:T.Mesh, update:(camera:T.Camera, light:ReturnType<import('./daylight.js').daylight>)=>void}}
+ * @returns {{mesh:T.Mesh, uniforms:object, update:(camera:T.Camera, light:ReturnType<import('./daylight.js').daylight>)=>void}}
+ *   uniforms: fotos, giros y bruma, para que el agua refleje el mismo cielo
  */
 export function createSky(scene, renderer, skies) {
   const uniforms = {
@@ -114,6 +115,7 @@ export function createSky(scene, renderer, skies) {
 
   return {
     mesh,
+    uniforms,
     update(camera, light) {
       mesh.position.copy(camera.position)
       const u = sunU(light.dir), k = light.dusk

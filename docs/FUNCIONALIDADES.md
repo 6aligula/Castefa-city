@@ -31,6 +31,7 @@ fila. Cada fila dice cómo se comprueba:
 | F-MUN-15 | Coches aparcados en cordón en calles urbanas (nunca en la autovía), que bloquean el paso a pie y en coche | visual `coche.jpg` |
 | F-MUN-16 | Cielo fotográfico con nubes que pasa de la tarde a la puesta de sol, con el sol de la foto alineado con el que proyecta las sombras; luz de entorno (IBL) del mismo cielo | visual `playa.jpg`, `atardecer.jpg` |
 | F-MUN-17 | Texturas fotográficas PBR: arena, asfalto, acera, césped, estuco y madera, también en la demo sin conexión | visual, demo |
+| F-MUN-18 | Mar con reflejo de Fresnel del cielo fotográfico, camino de luz del sol al atardecer, agua transparente en la orilla y espuma donde rompe | visual `mar.jpg`, `atardecer.jpg` |
 | F-MUN-08 | El juego funciona sin conexión desde `Castefa-City.html`, sin peticiones externas | nav (modo sin conexión) |
 
 ## Física
