@@ -43,6 +43,7 @@ fila. Cada fila dice cómo se comprueba:
 | F-FIS-07 | Frenar detiene el coche sin meter la marcha atrás; parado, la misma tecla da marcha atrás | unit `physics.test.js` |
 | F-FIS-08 | A más velocidad, menos giro; al chocar, el coche rebota y pierde velocidad | unit `physics.test.js` |
 | F-FIS-10 | Se puede entrar andando en el mar hasta ~9 m: el agua frena, el cuerpo se hunde hasta la cintura y no se puede saltar | unit `physics.test.js`, nav `mar.jpg` |
+| F-FIS-11 | Al vadear salen ondas en el agua alrededor del jugador, más seguidas al moverse | visual `mar.jpg` |
 | F-FIS-09 | El balón de vóley sigue una trayectoria con gravedad y el partido es estable de 15 a 144 fps | unit `world.test.js` |
 
 ## Jugador, coche y cámara

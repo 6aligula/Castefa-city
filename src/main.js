@@ -35,6 +35,7 @@ import {Solids, parseGeo, dist, shore, walkZ, waterDepth, WADE, bounds, spawn, c
 import {clamp} from './shapes.js'
 import {createWalker,resetWalker,stepWalker,createCarState,stepCar,SURFACES} from './physics.js'
 import {createFollowCamera} from './camera.js'
+import {createWake} from './wake.js'
 
 const $=s=>document.getElementById(s)
 const lerpAngle=(x,y,k)=>x+Math.atan2(Math.sin(y-x),Math.cos(y-x))*k
@@ -73,7 +74,7 @@ async function start(){
   const beach=buildBeach(scene,solids)
   const city=buildCity(scene,geo,levels,solids)
   addLandmarks(scene,solids)
-  const life=populate(scene,geo,solids),tracks=makeTracks(scene)
+  const life=populate(scene,geo,solids),tracks=makeTracks(scene),wake=createWake(scene)
   const matches=courts.map((court,i)=>createVolley(scene,{...court,training:i===0}))
   let selected=courts[0],volley=matches[0],game=volley.getState()
   const player=createPerson(0), car=createCar(0)
@@ -370,6 +371,7 @@ async function start(){
     coast(time,camera)
     city(pos.x,pos.z);beach(pos.x,pos.z)
     tracks(time,dt,player,pace,mode==='walk')
+    wake(time,dt,player.position,mode==='walk'?waterDepth(player.position.x,player.position.z):0,pace)
     life(time,pos,game.active?selected:null)
     sound.update(dt,{time,speed:pace,beach:clamp((pos.z+40)/80,0,1),driving:driving(),paused:false})
     if(!hidden)hud()

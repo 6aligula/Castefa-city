@@ -31,13 +31,13 @@ Capas, de abajo arriba. Una capa solo importa de las de debajo.
 | Capa | Módulos | Regla |
 | --- | --- | --- |
 | Datos | `public/geo/*.json`, `geo/*.py` | Se regeneran con los scripts; no se editan a mano |
-| Lógica pura | `geography.js`, `physics.js` | Sin Three.js ni DOM. Se prueban con `node --test` |
-| Geometría | `shapes.js` | `Batch`, texturas de canvas y rótulos |
+| Lógica pura | `geography.js`, `physics.js`, `daylight.js` | Sin Three.js ni DOM. Se prueban con `node --test` |
+| Geometría y materiales | `shapes.js`, `surfaces.js` | `Batch`, rótulos, texturas procedurales en shader |
 | Atrezo | `props.js` | Piezas reutilizables que escriben en un `Batch` |
 | Lugares | `places/*.js`, `landmarks.js` | Un lugar real con nombre propio por archivo, con sus fuentes |
 | Escenarios | `coast.js`, `beach.js`, `city.js` | Disposición: dónde va cada cosa, troceada en bloques |
 | Actores | `actors.js` | Personas y coches: geometría y animación, nunca posición |
-| Sistemas | `volley.js`, `life.js`, `tracks.js`, `sound.js`, `radar.js`, `camera.js` | Cada uno expone `update` o `animate` |
+| Sistemas | `volley.js`, `life.js`, `tracks.js`, `wake.js`, `sound.js`, `radar.js`, `camera.js` | Cada uno expone `update` o `animate` |
 | Orquestación | `main.js` | Conecta sistemas, entrada e interfaz. Sin lógica nueva |
 
 Convenciones:
@@ -71,3 +71,6 @@ Convenciones:
 - Pistas de vóley: posición en `geography.js › courts`, juego en `volley.js`.
 - Movimiento: `physics.js` (simulación), `main.js › walk/drive` (entrada).
 - Cámara: `camera.js` (exploración) y `volley.js` (partido).
+- Luz y hora: `daylight.js` (cálculo) y `coast.js` (aplicación).
+- Texturas: `surfaces.js` (asfalto, panot, estuco, césped, tejido).
+- Agua a pie: `geography.js › waterDepth`, `physics.js › SURFACES.water`, `wake.js`.
