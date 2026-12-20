@@ -13,6 +13,12 @@
 import * as THREE from 'three'
 import { TAU, sin, cos, ink, white, navy } from './mesh.js'
 
+/**
+ * Escala de la cabeza respecto a su modelado (proporción real ≈ 1/7,5 de la
+ * altura). Se aplica al final de head() alrededor de HEAD_PIVOT; hair.js y el
+ * sombreado facial de skin.js usan la misma transformación.
+ */
+export const HEAD_SCALE = .88, HEAD_PIVOT = [0, 1.52, .03]
 const sclera = 0xece3d6
 /** Cuero cabelludo del detalle cercano [y, rx, rz, x, z]: hair.js apoya los mechones en él. */
 export const SCALP = [[1.56, .07, .05, 0, -.05], [1.615, .1, .074, 0, -.04], [1.672, .106, .1, 0, -.016],
@@ -50,6 +56,14 @@ function disc(g, tint, x, y, z, r, n = 12) {
  * @param {boolean} longHair melena recogida en coleta
  */
 export function head(g, id, skin, hair, longHair) {
+  const first = g.positions.length
+  modelHead(g, id, skin, hair, longHair)
+  for (let i = first; i < g.positions.length; i += 3) {
+    for (let k = 0; k < 3; k++) g.positions[i + k] = HEAD_PIVOT[k] + (g.positions[i + k] - HEAD_PIVOT[k]) * HEAD_SCALE
+  }
+}
+
+function modelHead(g, id, skin, hair, longHair) {
   const shades = id % 4 === 2 || id % 7 === 5
   const cap = id % 6 === 4
   const fine = g.detail > 1
@@ -84,8 +98,8 @@ export function head(g, id, skin, hair, longHair) {
       g.loft(sclera, [[1.637, .008, .004, x, .104], [1.645, .0155, .0085, x, .106], [1.653, .008, .004, x, .104]], 8)
       disc(g, irises[id % irises.length], x, 1.645, .1148, .0068, fine ? 14 : 8)
       disc(g, ink, x, 1.645, .1151, .0032, 8)
-      g.rod(lidColor(skin), [x - .017, 1.653, .1055], [x + .017, 1.6535, .1055], .0034, 5)
-      g.rod(lidColor(skin), [x - .014, 1.637, .108], [x + .014, 1.637, .108], .0018, 4)
+      g.rod(lidColor(skin), [x - .0135, 1.653, .1065], [x + .0135, 1.6535, .1065], .0032, 5)
+      g.rod(lidColor(skin), [x - .011, 1.637, .108], [x + .011, 1.637, .108], .0017, 4)
     }
     // Eyebrows: arched, thicker towards the nose.
     // Eyebrows: a thin arched strip lying on the brow, thicker by the nose.
@@ -129,6 +143,6 @@ export function head(g, id, skin, hair, longHair) {
       [1.386, .042, .039, -.015, -.15], [1.456, .068, .057, 0, -.158],
       [1.581, .052, .048, 0, -.148], [1.684, .054, .052, 0, -.1]
     ])
-    g.rod(0xeb5844, [0, 1.618, -.123], [0, 1.638, -.115], .06)
+    g.rod(0xeb5844, [0, 1.6, -.138], [0, 1.585, -.152], .024, 8)
   }
 }

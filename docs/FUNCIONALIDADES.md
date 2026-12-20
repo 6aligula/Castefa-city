@@ -59,6 +59,7 @@ fila. Cada fila dice cómo se comprueba:
 | --- | --- | --- |
 | F-PER-10 | Personas de cerca (< 30 m) con malla de detalle alto: cara con ojos (esclerótica, iris, pupila), párpados, cejas, nariz, labios y orejas; manos con dedos; pelo de mechones con textura procedural; piel con poro, rubor y translucidez cálida. De lejos, malla ligera | visual `plaza.jpg`, retrato con `castefa.camera` |
 | F-PER-11 | Ropa de baño creíble: bañador corto en hombres (pecho y brazos al aire), biquini o bañador entero de pierna alta en mujeres, y todos descalzos con dedos de los pies; cuerpos femeninos con pecho y cadera; gafas de sol de lentes redondeadas y gorra de visera curva | visual, fila con `castefa.scene` |
+| F-PER-12 | Proporciones reales: cabeza ≈ 1/7,5 de la altura (HEAD_SCALE), cuello acorde; zapatillas con suela, puntera, cuello y cordones | visual, fila con `castefa.scene` |
 | F-PER-01 | WASD o flechas mueven al jugador relativo a la cámara; Mayús corre; Espacio salta | nav |
 | F-PER-02 | El cuerpo se inclina al acelerar y al girar, y flexiona las rodillas al aterrizar | visual |
 | F-COC-01 | E junto al coche: subir; W acelera (km/h > 8) | nav |

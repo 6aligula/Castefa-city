@@ -15,6 +15,7 @@
  */
 import * as THREE from 'three'
 import { cloth } from '../surfaces.js'
+import { HEAD_SCALE } from './head.js'
 
 /**
  * Crea el material compartido de las personas.
@@ -34,12 +35,14 @@ export function personMaterial() {
     diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.06, .96, .94), isSkin * smoothstep(.55, .8, blotch));
     // Face depth without geometry (bind-pose object space, face at +Z):
     // eye sockets, shadow under the nose and flushed cheeks.
-    float face = isSkin * step(1.5, q.y) * smoothstep(.06, .1, q.z);
-    vec2 eo = vec2(abs(q.x) - .035, q.y - 1.648);
+    // Undo the head scale (head.js › HEAD_SCALE) to use the modelled coordinates.
+    vec3 hq = vec3(0., 1.52, .03) + (q - vec3(0., 1.52, .03)) / ${HEAD_SCALE.toFixed(3)};
+    float face = isSkin * step(1.5, q.y) * smoothstep(.06, .1, hq.z);
+    vec2 eo = vec2(abs(hq.x) - .035, hq.y - 1.648);
     float socket = exp(-(eo.x * eo.x / .0005 + eo.y * eo.y / .00022));
-    vec2 ck = vec2(abs(q.x) - .056, q.y - 1.607);
+    vec2 ck = vec2(abs(hq.x) - .056, hq.y - 1.607);
     float cheek = exp(-(ck.x * ck.x / .0007 + ck.y * ck.y / .0005));
-    float underNose = exp(-(q.x * q.x / .0004 + (q.y - 1.594) * (q.y - 1.594) / .00003));
+    float underNose = exp(-(hq.x * hq.x / .0004 + (hq.y - 1.594) * (hq.y - 1.594) / .00003));
     diffuseColor.rgb *= 1. - face * (socket * .2 + underNose * .1);
     diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.07, .9, .88), face * cheek * .55);
     // Hair: thin strands running down the head, with lighter tips.

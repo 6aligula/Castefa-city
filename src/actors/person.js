@@ -36,7 +36,7 @@ export function torso(g, id, skin, slim, shirt, shorts, swim = false) {
   const tank = id % 5 !== 2
   const rib = swim && !slim ? skin : id === 0 ? 0x08777e : shorts
   const contrast = shirt === white ? navy : white
-  g.loft(skin, [[1.43, .079, .066], [1.583, .059, .055]])
+  g.loft(skin, [[1.43, .075, .064], [1.5, .056, .054], [1.575, .052, .05]])
   // Swimwear: trunks for broad builds; bikini (even ids) or a strapless
   // one-piece for slim ones. No shirt prints or stripes on bare skin.
   const swimwear = i => !slim ? (i === 0 ? shorts : skin)

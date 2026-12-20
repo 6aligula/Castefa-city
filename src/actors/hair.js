@@ -11,7 +11,7 @@
  */
 import * as THREE from 'three'
 import { random } from '../shapes.js'
-import { SCALP } from './head.js'
+import { SCALP, HEAD_SCALE, HEAD_PIVOT } from './head.js'
 
 let texture = null
 /** Textura de cabello: miles de hebras finas con puntas de distinta longitud. */
@@ -115,6 +115,8 @@ export function hairCards(id, hair, longHair, joint) {
   geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3))
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
   geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3))
+  // Same scale as the head they sit on.
+  for (let i = 0; i < pos.length; i++) pos[i] = HEAD_PIVOT[i % 3] + (pos[i] - HEAD_PIVOT[i % 3]) * HEAD_SCALE
   const n = pos.length / 3
   geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(new Uint16Array(n * 4).map((_, i) => i % 4 ? 0 : joint), 4))
   geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(new Float32Array(n * 4).map((_, i) => i % 4 ? 0 : 1), 4))
