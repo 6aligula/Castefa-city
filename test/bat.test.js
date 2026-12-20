@@ -150,3 +150,40 @@ test('Del cuarto batazo en adelante, Darío pierde un brazo, que vuela y se qued
   assert.equal(scene.children.length,meshes,'no se crean mallas por golpe')
   assert.equal(dario.state.down,false);assert.equal(dario.state.mode,'charla')
 })
+
+test('La motosierra tumba al de delante, con su ruido, y se queda en la mano',()=>{
+  const {people:[near,far],bat,heard,run}=street()
+  assert.equal(bat.swing('saw'),true)
+  assert.equal(bat.swing('bat'),false,'un golpe a la vez')
+  assert.equal(bat.state.tool,'saw')
+  run(1.2)
+  assert.deepEqual(heard,['saw','tajo'])
+  assert.equal(bat.state.hits,1)
+  assert.ok(near.rotation.x<-1.5,'tumbado');assert.equal(far.rotation.x,0)
+  assert.equal(bat.state.held,'saw');assert.ok(bat.saw.visible&&!bat.bat.visible)
+  run(6)
+  assert.equal(bat.state.held,'');assert.ok(!bat.saw.visible)
+  assert.equal(bat.isDown(near),false)
+})
+
+test('La motosierra le arranca un brazo a Darío en cada tajo, desde el primero',()=>{
+  const scene=new T.Scene(),dario=createDario(scene,new Solids()),player=new T.Vector3(-8,0,26)
+  const match={active:false,score:0,opponent:0,finished:false}
+  let time=0,said=0
+  const heard=[]
+  const run=s=>{for(let t=0;t<s;t+=1/30){
+    dario.update(1/30,{time:time+=1/30,player,yaw:0,driving:false,match,court:courts[0]})
+    if(dario.state.said!==said){said=dario.state.said;heard.push(dario.state.topic)}
+  }}
+  run(8)
+  heard.length=0
+  assert.equal(dario.strike(player,'saw'),true)
+  assert.equal(dario.state.lost,1)
+  run(1.5);assert.equal(heard[0],'brazo')
+  run(3)
+  dario.strike(player,'saw');run(4.5)
+  assert.equal(dario.state.lost,2)
+  heard.length=0
+  dario.strike(player,'saw');run(1.5)
+  assert.equal(dario.state.lost,2);assert.equal(heard[0],'golpe','sin brazos, protesta como siempre')
+})

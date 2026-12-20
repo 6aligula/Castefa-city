@@ -123,7 +123,7 @@ try {
   await page.waitForFunction(()=>window.castefa.state().dario.topic==='golpe')
   await capture('bate')
   await page.waitForFunction(()=>!window.castefa.state().dario.down,null,{timeout:15000})
-  // [F-DAR-06] Del cuarto batazo en adelante pierde un brazo, que se queda en la arena.
+  // [F-DAR-07] Del cuarto batazo en adelante pierde un brazo, que se queda en la arena.
   for(let i=0;i<40&&!(await state()).dario.lost;i++){
     if(mobile)await page.tap('#bat')
     else await key('f')
@@ -133,6 +133,18 @@ try {
   assert.ok((await state()).dario.hits>3&&(await state()).dario.lost===1,'al cuarto batazo pierde un brazo')
   await page.waitForFunction(()=>window.castefa.state().dario.topic==='brazo',null,{timeout:15000})
   await capture('dario-brazo')
+  await page.waitForFunction(()=>!window.castefa.state().dario.down,null,{timeout:15000})
+  // [F-SAW-01] La motosierra le arranca a Darío el otro brazo de un tajo.
+  for(let i=0;i<12&&(await state()).dario.lost<2;i++){
+    if(mobile)await page.tap('#saw')
+    else await key('g')
+    if(!i)await page.waitForFunction(()=>window.castefa.state().bat.tool==='saw'&&window.castefa.state().bat.swing>0&&window.castefa.state().bat.swing<.5).then(()=>capture('motosierra-golpe'))
+    await page.waitForFunction(()=>window.castefa.state().bat.swing===0)
+    await page.waitForTimeout(250)
+  }
+  assert.equal((await state()).dario.lost,2,'la motosierra le arranca el otro brazo')
+  assert.equal((await state()).bat.held,'saw')
+  await capture('motosierra')
   await page.waitForFunction(()=>!window.castefa.state().dario.down,null,{timeout:15000})
   if(mobile){
     await page.setViewportSize({width:844,height:390})

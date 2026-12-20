@@ -6,7 +6,7 @@
  * conjuntos de tamaño fijo: no se crean mallas por golpe. Con `BLOOD` a false
  * el juego queda igual, pero sin sangre y sin brazos sueltos.
  *
- * Brazos (F-DAR-06): `sever` le arranca uno; sale volando, rueda y se queda
+ * Brazos (F-DAR-07): `sever` le arranca uno; sale volando, rueda y se queda
  * en la arena con su charco. Las dos copias se crean al principio, ocultas.
  */
 import * as T from 'three'

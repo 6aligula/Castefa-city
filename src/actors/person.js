@@ -171,10 +171,10 @@ export function createPerson(seed = 0, { swim = false, look = null } = {}) {
    * controlador del mundo; aquí solo se mueve el cuerpo.
    * @param {number} time reloj del juego, s
    * @param {number} speed velocidad horizontal, m/s
-   * @param {'idle'|'walk'|'run'|'jump'|'hit'|'serve'|'sit'|'cheer'|'bat'} action
+   * @param {'idle'|'walk'|'run'|'jump'|'hit'|'serve'|'sit'|'cheer'|'bat'|'saw'} action
    * @param {{accel?:number, turn?:number, landed?:number, swing?:number, low?:boolean}} [body] aceleración
    *   longitudinal (m/s²), velocidad de giro (rad/s) e impacto al aterrizar (m/s)
-   *   y avance del golpe con el bate (0..1), bajo si el otro está en el suelo
+   *   y avance del golpe con el bate o la motosierra (0..1), bajo si el otro está en el suelo
    */
   actor.userData.animate = (time, speed = 0, action = 'idle', body = {}) => {
     const dt = lastTime === undefined ? 1/60 : max(0, min(time - lastTime, .1))
@@ -187,7 +187,7 @@ export function createPerson(seed = 0, { swim = false, look = null } = {}) {
     const v = abs(speed)
     const running = action === 'run' ? 1 : THREE.MathUtils.smoothstep(v, 2, 4.5)
     const air = action === 'jump', hit = action === 'hit', cheer = action === 'cheer', sit = action === 'sit'
-    const serve = action === 'serve', bat = action === 'bat'
+    const serve = action === 'serve', saw = action === 'saw', bat = action === 'bat' || saw
     if (hit && lastAction !== 'hit') hitTime = time
     lastAction = action
     const strike = min(1, (time - hitTime) / .32)
@@ -212,9 +212,15 @@ export function createPerson(seed = 0, { swim = false, look = null } = {}) {
     neck.rotation.set(-back.rotation.x * .8 + idle * (.03 * breath + .015),
       -back.rotation.y * .72 + idle * .14 * sin(time * 1.05 + seed), .025*shift)
 
-    if (bat) {
+    const ease3 = THREE.MathUtils.smoothstep, w = body.swing || 0
+    if (saw) {
+      // Motosierra: la levanta a la derecha, tajo en diagonal hacia delante y abajo, y la recoge.
+      const cut = ease3(w, .3, .58) * (1 - ease3(w, .78, 1))
+      back.rotation.y = .45 * ease3(w, 0, .3) - .9 * ease3(w, .3, .58) + .45 * ease3(w, .78, 1)
+      back.rotation.x += .1 + (body.low ? .7 : .32) * cut
+      neck.rotation.y = -back.rotation.y * .75
+    } else if (bat) {
       // Carga a la derecha, barrido rápido a la izquierda y vuelta.
-      const ease3 = THREE.MathUtils.smoothstep, w = body.swing || 0
       back.rotation.y = -1.15 * ease3(w, 0, .3) + 2.3 * ease3(w, .34, .62) - 1.15 * ease3(w, .72, 1)
       back.rotation.x += body.low ? .75 * ease3(w, .2, .5) * (1 - ease3(w, .75, 1)) : .1
       neck.rotation.y = -back.rotation.y * .75
@@ -270,6 +276,10 @@ export function createPerson(seed = 0, { swim = false, look = null } = {}) {
         reach = -2.48 + .27 * sin(time * 13 + s)
         spread = .54
         flex = -.44
+      } else if (saw) {
+        // Brazos hacia delante, a la altura de la cintura, temblando con el motor.
+        reach = -.95 + .025 * sin(time * 71)
+        flex = -.62
       } else if (bat) {
         reach = -1.34
         flex = -.34

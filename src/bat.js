@@ -1,21 +1,30 @@
 /**
- * Bate de béisbol: golpe del jugador, a quién alcanza y cómo cae. Humor de
- * dibujos animados: solo sangra Darío (blood.js), y todos se levantan y siguen con lo suyo.
+ * Armas de mano del jugador: el bate de béisbol (F) y la motosierra (G). El
+ * golpe, a quién alcanza y cómo cae. Humor de dibujos animados: solo sangra
+ * Darío (blood.js), y todos se levantan y siguen con lo suyo.
  *
  * AGENTE CODIFICADOR: lee AGENTS.md antes de tocar este archivo. Sin DOM: se
- * prueba en test/bat.test.js. La caída es physics.js › tumble y el gesto,
- * la acción 'bat' de actors/person.js. Darío cae por su cuenta (dario.js).
+ * prueba en test/bat.test.js. La caída es physics.js › tumble y los gestos,
+ * las acciones 'bat' y 'saw' de actors/person.js. Darío cae por su cuenta
+ * (dario.js) y decide qué le hace cada herramienta. El ruido de la motosierra
+ * es sound.js › update con `saw`.
  */
 import * as T from 'three'
 import {tumble} from './physics.js'
 import {dist} from './geography.js'
 import {clamp,mix} from './shapes.js'
 
-/** Duración del golpe, momento del impacto y tiempo con el bate en la mano después, s. */
-const SWING=.56, CONTACT=.27, HOLD=5
-/** Alcance con el paso adelante incluido, y distancia a la que se queda del otro, m. */
-export const REACH=2.9
-const STANCE=1.25
+/**
+ * Por herramienta: duración del golpe y momento del impacto, s; alcance con el
+ * paso adelante incluido y distancia a la que se queda del otro, m.
+ */
+export const TOOLS={
+  bat:{swing:.56,contact:.27,reach:2.9,stance:1.25},
+  saw:{swing:.85,contact:.42,reach:2.4,stance:1.05}
+}
+export const REACH=TOOLS.bat.reach
+/** Tiempo con la herramienta en la mano después del golpe, s. */
+const HOLD=5
 
 function makeBat(){
   const profile=[[0,-.12],[.026,-.12],[.027,-.1],[.015,-.085],[.014,.16],[.033,.42],[.036,.66],[.026,.71],[0,.715]]
@@ -25,6 +34,25 @@ function makeBat(){
   bat.add(grip)
   bat.visible=false
   return bat
+}
+/** Motosierra: carcasa naranja, empuñaduras negras y espada con cadena. Origen en la empuñadura de atrás, +Z hacia la punta. */
+function makeSaw(){
+  const orange=new T.MeshLambertMaterial({color:0xe8661b}),black=new T.MeshLambertMaterial({color:0x1d1d21})
+  const steel=new T.MeshLambertMaterial({color:0xb9bec6}),chain=new T.MeshLambertMaterial({color:0x3a3a40})
+  const part=(geo,material,x,y,z)=>{const m=new T.Mesh(geo,material);m.position.set(x,y,z);m.castShadow=true;return m}
+  const saw=new T.Group()
+  saw.add(
+    part(new T.BoxGeometry(.028,.04,.16),black,0,0,.02), // empuñadura de atrás
+    part(new T.BoxGeometry(.15,.17,.26),orange,0,.07,.2), // motor
+    part(new T.BoxGeometry(.155,.05,.1),black,0,.17,.17), // tapa del filtro
+    part(new T.CylinderGeometry(.045,.045,.02,14).rotateZ(Math.PI/2),black,.085,.06,.17), // arrancador
+    part(new T.TorusGeometry(.075,.012,6,14,Math.PI).rotateY(Math.PI/2),black,0,.12,.3), // asa de arriba
+    part(new T.BoxGeometry(.012,.058,.5),steel,0,.04,.58), // espada
+    part(new T.BoxGeometry(.007,.075,.51),chain,0,.04,.58), // cadena por los cantos
+    part(new T.CylinderGeometry(.037,.037,.008,14).rotateZ(Math.PI/2),chain,0,.04,.83) // punta
+  )
+  saw.visible=false
+  return saw
 }
 const angleTo=(from,to)=>Math.atan2(to.x-from.x,to.z-from.z)
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
@@ -36,10 +64,12 @@ const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
  *   special: quien decide por sí mismo cómo reacciona (Darío)
  */
 export function createBat(player,{people,solids,sound,special}){
-  const bat=makeBat(),down=new Map(),at=player.position
-  player.userData.hand.add(bat)
+  const bat=makeBat(),saw=makeSaw(),down=new Map(),at=player.position
+  player.userData.hand.add(bat,saw)
   bat.position.set(0,-.075,.015)
-  const state={low:false,swing:0,hits:0,get progress(){return state.swing>0?1-state.swing/SWING:0}}
+  saw.position.set(0,-.07,.02)
+  /** tool: la herramienta del último golpe; held: la que lleva en la mano ('' si ninguna). */
+  const state={tool:'bat',held:'',low:false,swing:0,hits:0,get progress(){return state.swing>0?1-state.swing/TOOLS[state.tool].swing:0}}
   let hold=0,target=null,struck=true
 
   /** El más cercano, con preferencia por quien está delante. */
@@ -48,20 +78,24 @@ export function createBat(player,{people,solids,sound,special}){
     for(const g of special?[...people,special.person]:people){
       if(!g.visible||down.has(g))continue
       const d=dist(at,g.position),off=Math.abs(wrap(angleTo(at,g.position)-player.rotation.y))
-      if(d>REACH||Math.abs(g.position.y-at.y)>1||off>1.9&&d>1.5)continue
+      if(d>TOOLS[state.tool].reach||Math.abs(g.position.y-at.y)>1||off>1.9&&d>1.5)continue
       if(d+off*.7<least){least=d+off*.7;best=g}
     }
     return best
   }
-  /** Empieza un golpe. Devuelve false si el anterior no ha terminado. */
-  function swing(){
+  /**
+   * Empieza un golpe. Devuelve false si el anterior no ha terminado.
+   * @param {'bat'|'saw'} [tool]
+   */
+  function swing(tool='bat'){
     if(state.swing>0)return false
-    state.swing=SWING
+    state.tool=tool
+    state.swing=TOOLS[tool].swing
     hold=HOLD
     struck=false
     target=aim()
     state.low=target!==null&&target.rotation.x<-1 // a quien está en el suelo se le da hacia abajo
-    sound('swing')
+    sound(tool==='saw'?'saw':'swing')
     return true
   }
   function knock(g){
@@ -110,7 +144,10 @@ export function createBat(player,{people,solids,sound,special}){
    */
   function update(dt,time,canMove){
     hold-=dt
-    bat.visible=hold>0
+    state.held=hold>0?state.tool:''
+    bat.visible=state.held==='bat'
+    saw.visible=state.held==='saw'
+    const {swing:SWING,contact:CONTACT,stance:STANCE}=TOOLS[state.tool]
     if(state.swing>0){
       const before=state.swing
       state.swing=Math.max(0,state.swing-dt)
@@ -127,15 +164,17 @@ export function createBat(player,{people,solids,sound,special}){
       if(!struck&&spent>=CONTACT){
         struck=true
         if(target&&dist(at,target.position)<STANCE+.75){
-          const hurt=target===special?.person?special.strike(at):(knock(target),true)
-          if(hurt){state.hits++;sound('bat')}
+          const hurt=target===special?.person?special.strike(at,state.tool):(knock(target),true)
+          if(hurt){state.hits++;sound(state.tool==='saw'?'tajo':'bat')}
         }
       }
     }
     // Colgando apunta hacia delante; en el golpe prolonga el antebrazo.
     const k=state.swing>0?clamp(Math.min(state.progress,1-state.progress)*6,0,1):0
     bat.rotation.x=mix(1.95,2.7,k)
+    // La motosierra, con la espada hacia delante; vibra mientras está en marcha.
+    saw.rotation.set(mix(.8,1.25,k)+.025*Math.sin(time*83),.018*Math.sin(time*61),0)
     for(const [g,v] of down)fall(g,v,dt,time)
   }
-  return {state,swing,restore,update,bat,isDown:g=>down.has(g)}
+  return {state,swing,restore,update,bat,saw,isDown:g=>down.has(g)}
 }

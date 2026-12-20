@@ -1,5 +1,5 @@
 /**
- * Sonido sintetizado con Web Audio: oleaje, viento, motor y efectos.
+ * Sonido sintetizado con Web Audio: oleaje, viento, motor, motosierra y efectos.
  *
  * AGENTE CODIFICADOR: lee AGENTS.md antes de tocar este archivo. No se
  * cargan archivos de audio: el juego debe funcionar sin conexión.
@@ -7,8 +7,8 @@
 // Everything is generated locally. A silent game never allocates an AudioContext.
 /** Crea el mezclador de sonido; no reserva AudioContext hasta enable(true). */
 export function createSound() {
-  let ctx, master, noise, surf, foam, wind, motor, buzz, tyres
-  let enabled = false, paused = false, suspendTimer
+  let ctx, master, noise, surf, foam, wind, motor, buzz, tyres, chainsaw
+  let enabled = false, paused = false, suspendTimer, sawLevel = 0
   let distance = 0, foot = 1, nextBird = 5, previousSpeed = 0
 
   function channel(source, volume, pan = 0) {
@@ -44,6 +44,41 @@ export function createSound() {
     return {gain, frequency: source.frequency}
   }
 
+  /**
+   * Motor de dos tiempos: diente de sierra a la frecuencia de explosión, con
+   * su subarmónico, saturado y con la resonancia del escape; encima, el
+   * siseo de la cadena, modulado por cada explosión.
+   */
+  function sawEngine() {
+    const fire = ctx.createOscillator(), sub = ctx.createOscillator()
+    fire.type = 'sawtooth'
+    sub.type = 'square'
+    const shaper = ctx.createWaveShaper(), curve = new Float32Array(1024)
+    for (let i = 0; i < curve.length; i++) curve[i] = Math.tanh(3.2 * (i / 511.5 - 1))
+    shaper.curve = curve
+    const half = ctx.createGain()
+    half.gain.value = .55
+    fire.connect(shaper)
+    sub.connect(half).connect(shaper)
+    const low = ctx.createBiquadFilter(), exhaust = ctx.createBiquadFilter(), top = ctx.createBiquadFilter()
+    low.type = 'highpass'; low.frequency.value = 85
+    exhaust.type = 'peaking'; exhaust.frequency.value = 1150; exhaust.Q.value = 1.3; exhaust.gain.value = 10
+    top.type = 'lowpass'; top.frequency.value = 4800
+    shaper.connect(low).connect(exhaust).connect(top)
+    const gain = channel(top, 0)
+    const chain = ctx.createBufferSource(), hiss = ctx.createBiquadFilter(), pulse = ctx.createGain(), depth = ctx.createGain()
+    chain.buffer = noise
+    chain.loop = true
+    hiss.type = 'bandpass'; hiss.frequency.value = 3300; hiss.Q.value = .8
+    pulse.gain.value = 0
+    depth.gain.value = .5
+    fire.connect(depth).connect(pulse.gain)
+    chain.connect(hiss).connect(pulse)
+    const rattle = channel(pulse, 0)
+    fire.start(); sub.start(); chain.start()
+    return {gain, rattle, fire: fire.frequency, sub: sub.frequency, top: top.frequency}
+  }
+
   function setup() {
     const Context = globalThis.AudioContext || globalThis.webkitAudioContext
     if (!Context) return false
@@ -60,6 +95,7 @@ export function createSound() {
     tyres = air('lowpass', 1100, 0)
     motor = engine('triangle')
     buzz = engine('sine')
+    chainsaw = sawEngine()
     return true
   }
 
@@ -109,6 +145,16 @@ export function createSound() {
       case 'swing':
         note('noise', 620, 3300, 0.24, 0.3, 0.05, 0, 0.09)
         break
+      case 'saw':
+        // Acelerón del gatillo; el motor lo lleva update().
+        note('noise', 700, 2600, .3, .18, 0, 0, .05)
+        break
+      case 'tajo':
+        // La cadena entra en carne: chapoteo grave y chirrido.
+        note('noise', 1400, 180, .38, .55)
+        note('sawtooth', 210, 70, .32, .16)
+        note('noise', 5200, 2400, .22, .22, .05)
+        break
       case 'bat':
         note('triangle', 520, 150, 0.12, 0.5)
         note('sine', 150, 52, 0.22, 0.5)
@@ -135,7 +181,12 @@ export function createSound() {
     }
   }
 
-  function update(dt, {time, speed, driving, beach, paused: pause}) {
+  /**
+   * @param {number} dt
+   * @param {{time:number, speed:number, driving:boolean, beach:number, paused?:boolean, saw?:number}} world
+   *   saw: motosierra apagada (0), al ralentí (1) o cortando (2)
+   */
+  function update(dt, {time, speed, driving, beach, paused: pause, saw = 0}) {
     if (!enabled) return
     if (paused !== !!pause) {
       paused = !!pause
@@ -144,6 +195,7 @@ export function createSound() {
     if (paused) return
     const v = Math.abs(speed)
     const smooth = (param, value, k = 0.18) => param.setTargetAtTime(value, ctx.currentTime, k)
+    sawSound(time, saw)
     const wave = (0.5 + 0.5 * Math.sin(time * 1.22 + 0.65 * Math.sin(time * 0.42))) ** 2
     const swell = beach * (0.86 + 0.14 * Math.sin(time * 0.73))
     smooth(surf.gain, swell * (0.18 + wave * 0.34))
@@ -173,6 +225,25 @@ export function createSound() {
         note('sine', 102 + foot * 6, 62, 0.15, 0.073 - beach * 0.041)
       }
     } else distance = 0
+  }
+  /** Arranca con dos tirones de cuerda, petardea al ralentí y chilla al cortar. */
+  function sawSound(time, level) {
+    const t = ctx.currentTime
+    if (level && !sawLevel) {
+      note('noise', 500, 2600, .2, .3, 0, 0, .03)
+      note('noise', 600, 3000, .22, .34, .3, 0, .03)
+      chainsaw.fire.setValueAtTime(70, t + .5)
+    }
+    const on = level > 0, starting = on && !sawLevel
+    sawLevel = level
+    // Al ralentí la explosión no es regular: unos 50 Hz que tiemblan.
+    const rpm = level === 2 ? 178 + 12 * Math.sin(time * 23) : 47 + 5 * Math.sin(time * 7.3) + 4 * Math.random()
+    const k = level === 2 ? .07 : .22, wait = starting ? .5 : 0
+    chainsaw.fire.setTargetAtTime(on ? rpm : 18, t + wait, on ? k : .35)
+    chainsaw.sub.setTargetAtTime(on ? rpm / 2 : 9, t + wait, on ? k : .35)
+    chainsaw.top.setTargetAtTime(level === 2 ? 6500 : 3200, t, .1)
+    chainsaw.gain.setTargetAtTime(!on ? 0 : level === 2 ? .2 : .12, t + wait, on ? .06 : .25)
+    chainsaw.rattle.setTargetAtTime(!on ? 0 : level === 2 ? .26 : .07, t + wait, .08)
   }
   return {enable, update, play}
 }

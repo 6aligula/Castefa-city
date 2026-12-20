@@ -65,6 +65,7 @@ fila. Cada fila dice cómo se comprueba:
 | F-PER-01 | WASD o flechas mueven al jugador relativo a la cámara; Mayús corre; Espacio salta | nav |
 | F-PER-02 | El cuerpo se inclina al acelerar y al girar, y flexiona las rodillas al aterrizar | visual |
 | F-BAT-01 | F o el botón «Bate»: saca un bate de béisbol y golpea a la persona más cercana (hasta 2,9 m, mejor si está delante); cae de espaldas, se levanta y vuelve a su camino. Solo sangra Darío. No hay bate en el coche ni en el partido | unit `bat.test.js`, nav `bate.jpg` |
+| F-SAW-01 | G o el botón «Motosierra»: la arranca (dos tirones de cuerda), petardea al ralentí mientras la lleva en la mano y chilla al cortar (sonido sintetizado en `sound.js`). El tajo tumba a la persona más cercana (hasta 2,4 m), que se levanta y sigue; a Darío le arranca un brazo en cada tajo, desde el primero (F-DAR-07). No hay motosierra en el coche ni en el partido | unit `bat.test.js`, nav `motosierra-golpe.jpg`, `motosierra.jpg` |
 | F-COC-01 | E junto al coche: subir; W acelera (km/h > 8) | nav |
 | F-COC-02 | Espacio frena hasta parar; E baja del coche | nav |
 | F-COC-03 | La carrocería cabecea al frenar y se inclina en las curvas | visual |
@@ -87,7 +88,7 @@ fila. Cada fila dice cómo se comprueba:
 | F-DAR-03 | Q o el botón «Pásasela a Darío»: devuelve dos de cada tres pases; el tercero lo falla y la culpa es del jugador | unit `dario.test.js`, nav `dario-pase.jpg` |
 | F-DAR-05 | Un batazo tumba a Darío, que es inmortal: insulta desde el suelo (donde también se le puede dar), se levanta y, con cada golpe, insulta más, calla menos, se tambalea y lleva más sangre de dibujos animados (`blood.js`; se quita con `BLOOD=false`) | unit `bat.test.js`, nav `bate.jpg` |
 | F-DAR-06 | Con el sonido activado, cada frase suena con su audio grabado (voz arrogante de ElevenLabs, `public/media/voces/dario/`, incrustado en la demo); si un audio no carga, la voz local del dispositivo | unit `dario.test.js`, nav (`clip` del estado se sirve) |
-| F-DAR-06 | Del cuarto batazo en adelante, Darío pierde un brazo (primero el izquierdo, luego el derecho): sale volando con un chorro de sangre, rebota y se queda en la arena con su charco; en el hombro queda un muñón y protesta con frases propias (`brazo`). Sigue siendo inmortal. Va con `BLOOD` | unit `bat.test.js`, nav `dario-brazo.jpg` |
+| F-DAR-07 | Del cuarto batazo en adelante, Darío pierde un brazo (primero el izquierdo, luego el derecho): sale volando con un chorro de sangre, rebota y se queda en la arena con su charco; en el hombro queda un muñón y protesta con frases propias (`brazo`). Sigue siendo inmortal. Va con `BLOOD` | unit `bat.test.js`, nav `dario-brazo.jpg` |
 | F-DAR-04 | Durante el partido comenta los puntos desde la banda | unit `dario.test.js`, visual `partido.jpg` |
 
 ## Rendimiento

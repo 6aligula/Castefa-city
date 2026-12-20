@@ -120,7 +120,7 @@ async function start(){
     noticeTimer=setTimeout(()=>$('notice').hidden=true,ms)
   }
   const keyHints={
-    walk:[['Moverse','W A S D'],['Correr','Shift'],['Saltar','Espacio'],['Bate','F'],['Cámara','mouse']],
+    walk:[['Moverse','W A S D'],['Correr','Shift'],['Saltar','Espacio'],['Bate','F'],['Motosierra','G'],['Cámara','mouse']],
     car:[['Conducir','W A S D'],['Freno','Espacio'],['Bajar','E'],['Cámara','mouse']],
     volley:[['Moverse','W A S D'],['Golpear','Espacio'],['Salir','Esc']]
   }
@@ -138,7 +138,7 @@ async function start(){
     $('atlas').hidden=game.active
     $('leave').hidden=!game.active
     $('photo').hidden=game.active
-    $('bat').hidden=value!=='walk'
+    $('bat').hidden=$('saw').hidden=value!=='walk'
     $('keys').innerHTML=keyHints[mode].map(([label,keys])=>'<div>'+label+'<small>'+keys.split(' ').map(key=>'<kbd>'+(key==='mouse'?'<svg><use href="#mouse"/></svg>':key)+'</kbd>').join('')+'</small></div>').join('')
     $('tap').textContent=game.active?'Golpear':driving()?'Freno':'Saltar'
     $('guide').textContent=game.active?'Muévete al círculo y golpea al llegar el balón. Si esperas hasta el último momento, rematas. Gana quien llegue a cinco puntos.':mobile()?'Arrastra la pantalla para mirar a tu alrededor. Usa el joystick para moverte. Toca el minimapa para viajar.':'Arrastra para mirar y usa la rueda para acercar la cámara. Pulsa E junto al coche o la pista. M abre el mapa y permite viajar. H oculta la interfaz.'
@@ -195,7 +195,7 @@ async function start(){
     }else note('Acércate a la pista o al coche')
   }
   function pass(){if(!overlay&&dario.pass())sound.play('hit')}
-  function hitBat(){if(!overlay&&mode==='walk')bat.swing()}
+  function hitBat(tool='bat'){if(!overlay&&mode==='walk')bat.swing(tool)}
   function toggleMap(){if(!game.active)showOverlay(overlay==='map'?'':'map')}
   function toggleAudio(){
     soundOn=!soundOn
@@ -223,7 +223,8 @@ async function start(){
   $('leave').onclick=leaveMatch
   $('use').onclick=use
   $('pass').onclick=()=>pass()
-  $('bat').onpointerdown=hitBat
+  $('bat').onpointerdown=()=>hitBat('bat')
+  $('saw').onpointerdown=()=>hitBat('saw')
   $('photo').onclick=photo
   const input=createInput({
     canvas,stick:$('stick'),tap:$('tap'),
@@ -234,7 +235,8 @@ async function start(){
       if(code==='KeyV')toggleAudio()
       if(code==='KeyE')use()
       if(code==='KeyQ')pass()
-      if(code==='KeyF')hitBat()
+      if(code==='KeyF')hitBat('bat')
+      if(code==='KeyG')hitBat('saw')
       if(code==='KeyH')photo()
       return false
     },
@@ -277,7 +279,7 @@ async function start(){
     const p=player.position
     // In the sea the body sinks with the depth, up to the waist.
     p.y=walker.lift+(p.z>walkZ(p.x)+2.5?.012:.036)-waterDepth(p.x,p.z)
-    player.userData.animate(time,pace,bat.state.swing?'bat':walker.lift?'jump':dario.state.throwing?'hit':pace>5?'run':pace>.05?'walk':'idle',{accel:ev.accel,turn,landed:ev.landed,swing:bat.state.progress,low:bat.state.low})
+    player.userData.animate(time,pace,bat.state.swing?bat.state.tool:walker.lift?'jump':dario.state.throwing?'hit':pace>5?'run':pace>.05?'walk':'idle',{accel:ev.accel,turn,landed:ev.landed,swing:bat.state.progress,low:bat.state.low})
   }
   /** Coche: modelo de bicicleta con motor, frenos y resistencias (physics.js). */
   function drive(dt,x,z){
@@ -375,7 +377,7 @@ async function start(){
     life(time,pos,game.active?selected:null)
     dario.update(dt,{time,player:player.position,yaw,driving:driving(),match:game,court:selected})
     bat.update(dt,time,canWalk)
-    sound.update(dt,{time,speed:pace,beach:clamp((pos.z+40)/80,0,1),driving:driving(),paused:false})
+    sound.update(dt,{time,speed:pace,beach:clamp((pos.z+40)/80,0,1),driving:driving(),paused:false,saw:bat.state.held==='saw'?(bat.state.swing>0?2:1):0})
     if(!hidden)hud()
     renderer.info.reset()
     post.render()
@@ -388,7 +390,7 @@ async function start(){
     car:{x:car.position.x,z:car.position.z,v:carState.v,yaw:carState.yaw},
     match:{active:game.active,phase:game.phase,score:game.score,opponent:game.opponent},
     dario:{mode:dario.state.mode,topic:dario.state.topic,phrase:dario.state.phrase,clip:dario.state.clip,passes:dario.state.passes,hits:dario.state.hits,down:dario.state.down,lost:dario.state.lost,x:dario.person.position.x,z:dario.person.position.z},
-    bat:{swing:bat.state.swing,hits:bat.state.hits},
+    bat:{swing:bat.state.swing,hits:bat.state.hits,tool:bat.state.tool,held:bat.state.held},
     render:{post:post.enabled,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,fps:Math.round(fps)}
   })}
   travel(spawn)

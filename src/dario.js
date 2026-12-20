@@ -110,7 +110,7 @@ function makePrint(a){
  * Crea a Darío en la playa.
  * @param {T.Scene} scene
  * @param {{blocked:Function}} solids
- * @returns {{update:Function, pass:()=>boolean, strike:(from:{x:number,z:number})=>boolean, state:object, person:T.Group}}
+ * @returns {{update:Function, pass:()=>boolean, strike:(from:{x:number,z:number},tool?:'bat'|'saw')=>boolean, state:object, person:T.Group}}
  */
 export function createDario(scene,solids){
   const person=createPerson(7,{look:LOOK}),blood=createBlood(scene,person),ball=makeBall(),at=person.position,rng=random(1986)
@@ -177,16 +177,19 @@ export function createDario(scene,solids){
   /**
    * Batazo: cae de espaldas, protesta desde el suelo y se levanta más enfadado.
    * En el suelo también se le puede dar. Es inmortal: siempre vuelve a levantarse,
-   * aunque a partir del cuarto batazo vaya perdiendo los brazos.
+   * aunque a partir del cuarto batazo vaya perdiendo los brazos. La motosierra
+   * le arranca uno en cada tajo, desde el primero.
+   * @param {{x:number,z:number}} from desde dónde le dan
+   * @param {'bat'|'saw'} [tool]
    */
-  function strike(from){
+  function strike(from,tool='bat'){
     const lying=fall&&fall.t>TUMBLE.flight+.1&&fall.t<TUMBLE.lying
     if(fall&&!lying||playing)return false
     const a=Math.atan2(at.x-from.x,at.z-from.z)
     blood.hit(a)
     state.hits++
     state.rage=Math.min(RAGE,state.rage+1)
-    const maimed=state.hits>MAIMS&&blood.sever(a)!==0
+    const maimed=(tool==='saw'||state.hits>MAIMS)&&blood.sever(a)!==0
     state.lost=blood.state.lost
     if(lying){
       fall.t=TUMBLE.flight
