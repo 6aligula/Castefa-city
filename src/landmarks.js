@@ -1,3 +1,10 @@
+/**
+ * Monumentos del centro: Santa Maria, el Ayuntamiento y el castillo.
+ *
+ * AGENTE CODIFICADOR: lee AGENTS.md antes de tocar este archivo. Cada
+ * edificio cita su fuente; vuelve a consultarla antes de cambiarlo. Los
+ * lugares nuevos van en src/places/.
+ */
 import { Group } from 'three'
 import { Batch, label, random, TAU } from './shapes.js'
 
@@ -278,6 +285,7 @@ function castle({ b, group, block }) {
   b.cyl(roof,11.624,7.701,-4.109,2.472,1.613,0,12)
 }
 
+/** Coloca los monumentos del centro y registra sus colisiones. */
 export function addLandmarks(scene, solids) {
   function place(name, x, z, angle, build) {
     const group = new Group(), b = new Batch()

@@ -1,3 +1,9 @@
+/**
+ * Minimapa y mapa de viaje rápido dibujados en canvas 2D.
+ *
+ * AGENTE CODIFICADOR: lee AGENTS.md antes de tocar este archivo. Los
+ * destinos del mapa los usa scripts/smoke.mjs por su orden.
+ */
 import { bounds, COURT, courts, nearestCourt, parkCar, plaza, roadWidth, shore, walkZ } from './geography.js'
 import { clamp, TAU } from './shapes.js'
 
@@ -174,6 +180,7 @@ function locate(x, y, i, w, h, taken) {
   return [x, y]
 }
 
+/** Crea el minimapa y el mapa de viaje. `travel` recibe el destino elegido. */
 export function createRadar(geo, travel) {
   const mini = document.querySelector('#mini').getContext('2d')
   const map = document.querySelector('canvas#map').getContext('2d')

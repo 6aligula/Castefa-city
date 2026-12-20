@@ -1,8 +1,14 @@
+/**
+ * Vida ambiental: paseantes, jugadores de las otras pistas y tráfico.
+ *
+ * AGENTE CODIFICADOR: lee AGENTS.md antes de tocar este archivo.
+ */
 import * as T from 'three'
 import {createPerson,createCar} from './actors.js'
 import {random,TAU,mix} from './shapes.js'
 import {walkZ,shore,courts,dist,roadWidth,segmentDistance} from './geography.js'
 
+/** Añade paseantes y tráfico. Devuelve la actualización por fotograma. */
 export function populate(scene,geo,solids){
   const crowd=[],teams=[],traffic=[],rng=random(112)
   let seed=5

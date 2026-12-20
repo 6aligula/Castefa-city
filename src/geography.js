@@ -1,3 +1,11 @@
+/**
+ * Geografía del juego: proyección de coordenadas, línea de costa, paseo,
+ * dunas, pistas, puntos de interés y colisiones (Solids). Módulo sin DOM.
+ *
+ * AGENTE CODIFICADOR: lee AGENTS.md antes de tocar este archivo. Las
+ * posiciones de las pistas están ligadas a OSM y las comprueba
+ * test/world.test.js.
+ */
 import { clamp, mix } from './shapes.js'
 
 // Local tangent plane at El Péndulo, reduced scale for an arcade walking/driving pace.
@@ -13,6 +21,14 @@ function curve(pts,x){
 }
 export const shore=x=>curve(coast,x)
 export const walkZ=x=>curve(front,x)
+// Fenced dunes between the slab promenade and the open sand. They stay shallow
+// in front of El Péndulo and the volleyball courts, as on Lluminetes beach.
+const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)}
+export function duneZ(x){
+  const open=clamp((shore(x)-walkZ(x))*.38,4,14)
+  const hero=smooth((x+118)/22)*smooth((40-x)/22)
+  return walkZ(x)+mix(open,4.3,hero)
+}
 export const COURT={x:-22,z:26,angle:Math.PI/2}
 export const courts=Array.from({length:4},(_,i)=>({...COURT,x:COURT.x-i*22}))
 export function nearestCourt(pos){
@@ -23,6 +39,7 @@ export const plaza={x:268,z:-951}
 export const castle={x:304,z:-1189}
 export const parkCar={x:-1,z:-23.5,yaw:-1.47}
 
+/** Lon/lat → metros del juego, con la playa comprimida en profundidad. */
 export function project([lon,lat]){
   const x = (lon-1.97134)*83700*.56
   let z = (41.2652-lat)*111100*.56
@@ -46,6 +63,10 @@ export function inside(x,z,p){
 export function rect(x,z,w,d,a=0){
   return [[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>[x+Math.cos(a)*u*w/2+Math.sin(a)*v*d/2,z-Math.sin(a)*u*w/2+Math.cos(a)*v*d/2])
 }
+/**
+ * Colisiones en planta: polígonos con altura indexados en celdas de 16 m.
+ * Tipos: building (también bloquea la cámara), tree, net, pole, rail…
+ */
 export class Solids {
   cells=new Map()
   insert(poly,height=20,type='building'){
@@ -70,6 +91,7 @@ export class Solids {
     return false
   }
 }
+/** Proyecta los datos OSM y descarta lo que queda fuera del mapa jugable. */
 export function parseGeo(data){
   const out={}
   for(const key of ['buildings','roads','water','rails','parks','pitches','plazas']){

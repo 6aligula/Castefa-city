@@ -1,6 +1,13 @@
+/**
+ * Cielo, luces, mar, arena, dunas y losas del paseo marítimo.
+ *
+ * AGENTE CODIFICADOR: lee AGENTS.md antes de tocar este archivo. Los
+ * shaders comparten la textura de ruido `grain`; mantén los colores en
+ * espacio sRGB de la paleta y comprueba el resultado con capturas.
+ */
 import * as T from 'three'
 import {Batch,random,mix,TAU} from './shapes.js'
-import {walkZ,shore} from './geography.js'
+import {walkZ,shore,duneZ} from './geography.js'
 
 function noiseMap(){
   const data = new Uint8Array(512*512), rnd=random(27)
@@ -102,9 +109,11 @@ function makeWater(scene,uniforms){
         float ripple=fbm(vec2(.6*x+time*.4,z*4.+time));
         float w=z-.32*sin(time*1.6+x*.38)-.16*sin(x*1.1+time*.8)-.25*ripple;
         if(w<0.) discard;
-        vec3 col=mix(vec3(.37,.88,.79),vec3(.015,.71,.76),smoothstep(0.,8.,w));
-        col=mix(col,vec3(.035,.43,.70),smoothstep(6.,48.,w));
-        col=mix(col,vec3(.26,.62,.82),smoothstep(48.,260.,w));
+        // Mediterranean tones seen from the Castelldefels promenade: pale
+        // green over the sandbar, then a muted blue rather than tropical cyan.
+        vec3 col=mix(vec3(.45,.78,.72),vec3(.11,.58,.64),smoothstep(0.,8.,w));
+        col=mix(col,vec3(.07,.38,.58),smoothstep(6.,48.,w));
+        col=mix(col,vec3(.30,.55,.72),smoothstep(48.,260.,w));
         float phase=sin(z*1.95+time*1.9+ripple*4.+sin(x*.39+time));
         phase*=1.-smoothstep(.2,1.4,fwidth(z));
         col+=vec3(.042,.063,.078)*phase*ripple+vec3(.19,.26,.32)*(ripple-.55);
@@ -120,6 +129,43 @@ function makeWater(scene,uniforms){
   b.mesh(scene,m,false,false)
 }
 
+function sandMaterial(color,uniforms){
+  const sand=new T.MeshLambertMaterial({color})
+  sand.onBeforeCompile=shader=>{
+    shader.uniforms.grain=uniforms.grain
+    shader.vertexShader='varying vec2 worldXZ;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nworldXZ=position.xz;')
+    shader.fragmentShader='varying vec2 worldXZ;\n'+noise+shader.fragmentShader.replace('#include <color_fragment>',`
+      vec2 p=worldXZ;
+      float wind=sin(p.x*11.+p.y*6.+4.*fbm(p*2.));
+      float gr=n(p*120.)-.5;
+      float grainy=gr*.35+(n(p*36.)-.5)*.138;
+      float c=(fbm(p*.36)-.5)*.22 + wind*.031+grainy+(n(p*5.)-.5)*.044;
+      diffuseColor.rgb*=1.+c;
+    `)
+  }
+  return sand
+}
+
+// Passeig Marítim at Lluminetes: large grey concrete slabs, two across,
+// laid in 2 m courses over darker joints (Street View, June 2026).
+function promenade(b){
+  const rnd=random(4711)
+  shoreStrip(b,x=>walkZ(x)-2.5,x=>walkZ(x)+2.5,0x8e8b84,.027)
+  const tones=[0xc3c0b8,0xbbb8b0,0xc9c6bd,0xb6b3ab,0xc0bdb4]
+  for(let i=-1440;i<1440;i+=2){
+    const l=walkZ(i),r=walkZ(i+2),g=.035
+    for(const [a,c] of [[-2.45,-.02],[.02,2.45]]){
+      b.face(tones[Math.floor(rnd()*tones.length)],[i+g,.031,l+a],[i+g,.031,l+c],[i+2-g,.031,r+c],[i+2-g,.031,r+a])
+    }
+  }
+  // Low kerb towards the dunes.
+  shoreStrip(b,x=>walkZ(x)+2.45,x=>walkZ(x)+2.62,0xd9d5cb,.075)
+}
+
+/**
+ * Crea cielo, luces, mar, arena, dunas y paseo.
+ * @returns {(time:number, camera:import('three').Camera)=>void} actualización por fotograma
+ */
 export function createCoast(scene, renderer){
   const uniforms={time:{value:0},grain:{value:noiseMap()}}
   scene.background=new T.Color('#bfe8fb')
@@ -139,27 +185,17 @@ export function createCoast(scene, renderer){
   scene.add(hemi,sun,sun.target,bounce)
   renderer.shadowMap.enabled=true
   renderer.shadowMap.type=T.PCFSoftShadowMap
-  const sand=new T.MeshLambertMaterial({color:'#ffdc9d'})
-  sand.onBeforeCompile=shader=>{
-    shader.uniforms.grain=uniforms.grain
-    shader.vertexShader='varying vec2 worldXZ;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nworldXZ=position.xz;')
-    shader.fragmentShader='varying vec2 worldXZ;\n'+noise+shader.fragmentShader.replace('#include <color_fragment>',`
-      vec2 p=worldXZ;
-      float wind=sin(p.x*11.+p.y*6.+4.*fbm(p*2.));
-      float gr=n(p*120.)-.5;
-      float grainy=gr*.35+(n(p*36.)-.5)*.138;
-      float c=(fbm(p*.36)-.5)*.22 + wind*.031+grainy+(n(p*5.)-.5)*.044;
-      diffuseColor.rgb*=1.+c;
-    `)
-  }
+  const sand=sandMaterial('#ffdc9d',uniforms)
   const b=new Batch()
   shoreStrip(b,x=>walkZ(x)-4,x=>shore(x)+3,0xffffff,0)
   b.mesh(scene,sand,false,true)
+  // Duller, grassier sand on the fenced dunes, with an irregular seaward edge.
+  const dunes=new Batch()
+  shoreStrip(dunes,x=>walkZ(x)+2.4,x=>duneZ(x)+.7*Math.sin(x*.61)+.9*Math.sin(x*.19),0xffffff,.006)
+  dunes.mesh(scene,sandMaterial('#e2cd9b',uniforms),false,true)
   const land=new Batch()
   shoreStrip(land,()=>-1900,x=>walkZ(x)-3,0xd4cdad,-.05)
-  shoreStrip(land,x=>walkZ(x)-2.5,x=>walkZ(x)+2.5,0xe5cfb0,.027)
-  for(const off of [-2.4,1.2,2.4])shoreStrip(land,x=>walkZ(x)+off,x=>walkZ(x)+off+.10,0xfff1ce,.039)
-  shoreStrip(land,x=>walkZ(x)+1.28,x=>walkZ(x)+2.35,0xd69674,.031)
+  promenade(land)
   shoreStrip(land,x=>shore(x)-2.7,x=>shore(x)+1,0xe2bc81,.006)
   land.mesh(scene,undefined,false,true)
   makeWater(scene,uniforms)

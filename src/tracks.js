@@ -1,7 +1,13 @@
+/**
+ * Huellas de pisadas en la arena (InstancedMesh con un número fijo).
+ *
+ * AGENTE CODIFICADOR: lee AGENTS.md antes de tocar este archivo.
+ */
 import * as T from 'three'
 import { walkZ,shore } from './geography.js'
 
 // A small, fixed-size ring of sole impressions. Fade and recycle the oldest steps.
+/** Crea el sistema de huellas. Devuelve update(time, dt, actor, speed, onFoot). */
 export function makeTracks(scene){
   const count=38
   const mesh=new T.InstancedMesh(

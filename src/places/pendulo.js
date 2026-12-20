@@ -1,0 +1,160 @@
+/**
+ * El Péndulo (Carrer Ribera de Sant Pere 1, playa de Lluminetes).
+ *
+ * AGENTE CODIFICADOR: lee AGENTS.md antes de tocar este archivo. Referencias
+ * usadas: Google Street View desde la playa (junio de 2026) y fotos de la
+ * fachada en Google Maps (julio de 2026). Antes de cambiar la volumetría,
+ * vuelve a mirarlas y consulta la parcela en el Catastro.
+ */
+import * as T from 'three'
+import {Batch,mix,paint} from '../shapes.js'
+import {log,palm} from '../props.js'
+
+// Herringbone grey stone with the back-lit serif lettering of the street entrance.
+function streetFace(){
+  return paint(2048,496,(c,W,H)=>{
+    c.fillStyle='#86837d';c.fillRect(0,0,W,H)
+    const L=58,w=15,cw=L*Math.SQRT1_2
+    for(let col=0;col*cw<W+cw;col++){
+      const up=col%2?1:-1
+      for(let y=-L;y<H+L;y+=w*1.42){
+        const v=170+Math.floor(Math.random()*34)
+        c.fillStyle=`rgb(${v-8},${v-10},${v-14})`
+        c.save();c.translate(col*cw+cw/2,y);c.rotate(up*Math.PI/4)
+        c.fillRect(-L/2+1,-w/2+1,L-2,w-2);c.restore()
+      }
+    }
+    c.font='500 190px Georgia, "Times New Roman", serif'
+    c.textBaseline='middle';c.letterSpacing='22px'
+    c.shadowColor='rgba(255,214,150,.95)';c.shadowBlur=34
+    c.fillStyle='#efe5d3'
+    c.fillText('PĒNDULO',150,H*.47)
+    c.shadowBlur=0
+  })
+}
+
+function serif(group,text,x,y,z,w,h,ang,color){
+  const tex=paint(1024,Math.round(1024*h/w),(c,W,H)=>{
+    c.font='500 '+Math.round(H*.8)+'px Georgia, "Times New Roman", serif'
+    c.textAlign='center';c.textBaseline='middle';c.letterSpacing=Math.round(H*.08)+'px'
+    c.fillStyle=color;c.fillText(text,W/2,H*.52,W*.96)
+  })
+  const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tex,transparent:true,alphaTest:.1}))
+  m.rotation.y=ang;m.position.set(x,y,z);group.add(m)
+}
+
+/*
+ * El Péndulo seen from the beach (Street View, June 2026): a raised timber
+ * deck with a glass balustrade, a pergola of peeled logs under a scalloped
+ * terracotta canopy with raffia lamps, a charcoal hall behind it with a
+ * stone-arch wing to the west and a dark timber panel bearing the name to
+ * the east, and a railed ramp leading east along the dunes. The street front
+ * (north) is clad in grey herringbone stone. Local frame = world metres.
+ */
+export function pendulo(group,b,solids,rng){
+  const charcoal=0x3b3c3f,coping=0x55575a,frame=0x1d2022,stone=0x8c7764,deck=0xa98058
+  const canvas=[0xc9653b,0xbd5a34],raffia=0xc9a56c,rattan=0xd8c39a,table=0xdcc8a4
+  const glass=new Batch(), H=.55
+  // Hall.
+  b.box(charcoal,-4,2.3,-3,19,4.6,16)
+  b.box(coping,-4,4.66,-3,19.3,.16,16.3)
+  for(const [x,z,w,d] of [[-8,-6,2.4,1.6],[-1,-8,1.6,1.2],[2.5,-4,2,1.4]])b.box(0xb9bcbe,x,5.05,z,w,.7,d)
+  // West wing: rubble stone with an arched window.
+  b.box(stone,-12,2.4,4.75,3,4.8,.7)
+  for(let i=0;i<70;i++){
+    const x=-13.4+rng()*2.8,y=.7+rng()*3.9,w=.25+rng()*.35
+    b.box([0x9c8670,0x7d6956,0xa48f78][i%3],x,y,5.11,w,.16+rng()*.12,.03)
+  }
+  b.box(0xcab79c,-12,1.6,5.13,1.95,2.2,.04)
+  b.cyl(0xcab79c,-12,2.7,5.13,1.02,.04,1.02,18,0,Math.PI/2)
+  b.box(0x2b3d44,-12,1.6,5.17,1.6,2.1,.04)
+  b.cyl(0x2b3d44,-12,2.7,5.17,.8,.04,.8,18,0,Math.PI/2)
+  b.box(frame,-12,1.9,5.2,.05,2.9,.04)
+  // Glazed dining room.
+  b.box(0x2c434b,-5,2.4,5.04,10.9,3.7,.06)
+  for(let x=-10.4;x<=.6;x+=1.37)b.box(frame,x,2.4,5.1,.07,3.7,.07)
+  b.box(frame,-5,4.22,5.1,11,.09,.09)
+  // East timber panel with the name and a porthole.
+  b.box(0x45302a,3.25,2.4,5.08,4.5,3.7,.2)
+  for(let x=1.1;x<5.5;x+=.22)b.box(0x37251f,x,2.4,5.19,.03,3.7,.02)
+  serif(group,'PĒNDULO',2.85,3.4,5.215,3.1,.72,0,'#fffaf0')
+  b.cyl(0x8e8f8c,4.8,3.45,5.2,.38,.05,.38,16,0,Math.PI/2)
+  b.cyl(0x1d2b31,4.8,3.45,5.23,.3,.04,.3,16,0,Math.PI/2)
+  // Street front.
+  const face=new T.Mesh(new T.PlaneGeometry(19,4.6),new T.MeshLambertMaterial({map:streetFace()}))
+  face.rotation.y=Math.PI;face.position.set(-4,2.3,-11.02);group.add(face)
+  for(const x of [-10.6,-9.2]){
+    b.box(frame,x,1.3,-11.07,1.3,2.6,.08)
+    b.box(0x2a3a40,x,1.3,-11.11,1.12,2.45,.02)
+  }
+  b.box(0xd6b37a,-9.9,2.75,-11.1,2.9,.05,.08)
+  // Raised deck.
+  b.box(0x7d5c3e,-4.25,H/2,8.65,20,H,7.3)
+  for(let x=-14.15;x<5.75;x+=.19)b.box(Math.floor(x*7)%3?deck:0xb48a60,x+.09,H+.012,8.65,.17,.025,7.28)
+  b.box(0x6c4f35,-4.25,.18,12.33,20.05,.36,.06)
+  // Glass balustrade with black posts; the east side opens onto the ramp.
+  const pane=(a,c)=>{
+    glass.face(0xffffff,[a[0],H+.05,a[1]],[c[0],H+.05,c[1]],[c[0],H+1.02,c[1]],[a[0],H+1.02,a[1]])
+    b.box(frame,a[0],H+.52,a[1],.05,1.04,.05)
+  }
+  for(let x=-14.2;x<5.6;x+=1.65)pane([x,12.2],[Math.min(x+1.65,5.7),12.2])
+  for(let z=5.2;z<12.1;z+=1.75)pane([-14.2,z],[-14.2,Math.min(z+1.75,12.2)])
+  for(const [z0,z1] of [[5.2,8.5],[10.8,12.2]])pane([5.7,z0],[5.7,z1])
+  b.box(frame,-4.25,H+1.04,12.2,19.9,.04,.06)
+  // Log pergola.
+  const xs=[-13.9,-9.8,-5.6,-1.4,2.6,5.45]
+  for(const z of [5.7,12])for(const x of xs){
+    const lean=(rng()-.5)*.08
+    b.pole(log[Math.floor(rng()*4)],[x,H,z],[x+lean,4.32,z],.15,.125,8)
+    b.box(0x3b3430,x+lean,4.38,z,.36,.1,.36)
+  }
+  for(const z of [5.7,8.85,12])b.pole(log[1],[-14.7,4.47,z],[6.25,4.47,z+(rng()-.5)*.1],.13,.12,8)
+  const rafters=[]
+  for(let x=-14.4;x<=6;x+=1.16){rafters.push(x);b.pole(log[Math.floor(rng()*4)],[x,4.62,5.1],[x+(rng()-.5)*.1,4.62,13.05],.075,.07,6)}
+  // Scalloped terracotta canopy between the rafters.
+  for(let k=1;k<rafters.length;k++){
+    const x0=rafters[k-1],x1=rafters[k],c=canvas[k%2],pt=(t,z)=>[mix(x0,x1,t),4.7+.21*Math.sin(Math.PI*t),z]
+    for(let i=0;i<6;i++)b.face(c,pt(i/6,5.25),pt(i/6,12.85),pt((i+1)/6,12.85),pt((i+1)/6,5.25))
+    b.face(0xa94c2b,pt(0,12.85),pt(.5,12.85),pt(1,12.85))
+  }
+  // Raffia lamps and grass bundles hanging from the beams.
+  for(const z of [7.25,10.45])for(let x=-13;x<5;x+=2.05){
+    const X=x+(rng()-.5)*.3
+    b.pole(0x2e2a27,[X,4.45,z],[X,3.9,z],.012,.012,3)
+    b.cyl(raffia,X,3.62,z,.46,.56,.07,12)
+    b.cyl(0xffe2a6,X,3.37,z,.2,.05,.2,8)
+  }
+  for(let x=-14;x<6;x+=.7)b.cyl(0xc4a46a,x+(rng()-.5)*.2,4.05,12.05+(rng()-.5)*.1,.13,.5,.03,5)
+  // Bar counter and dining furniture.
+  b.box(0x6e4e36,-10.4,H+.55,6.25,4.6,1.1,.7)
+  b.box(0xd9c6a2,-10.4,H+1.13,6.25,4.8,.06,.86)
+  for(let x=-12.4;x<=-8.4;x+=.5)b.cyl([0x3d6d5c,0xb57b3c,0xe0d8c0][Math.floor(rng()*3)],x,H+1.3,6,.04,.3)
+  for(const z of [7.6,9.6,11.3])for(let x=-12.6;x<=4.4;x+=2.3){
+    if(z<8&&x<-8)continue
+    b.box(table,x,H+.74,z,.8,.05,.8)
+    b.cyl(0x5a4535,x,H+.37,z,.05,.72)
+    for(const s of [-1,1]){
+      const cx=x+s*.62
+      b.box(rattan,cx,H+.46,z,.46,.05,.46)
+      for(const d of [-.18,.18])for(const e of [-.18,.18])b.cyl(0x9b7b55,cx+d,H+.22,z+e,.02,.44)
+      b.box(rattan,cx+s*.22,H+.75,z,.05,.55,.44)
+      for(let k=-2;k<=2;k++)b.box(0xbfa77d,cx+s*.25,H+.75,z+k*.09,.02,.5,.025)
+    }
+  }
+  // Railed ramp down to the dunes on the east side.
+  for(let x=5.75;x<15.2;x+=.2){
+    const y=mix(H,.06,(x-5.75)/9.45)
+    b.box(x*5%2<1?deck:0xb48a60,x+.1,y,9.65,.18,.06,2.2)
+  }
+  for(const z of [8.5,10.8]){
+    for(let x=5.9;x<15.4;x+=1.55)b.pole(log[2],[x,mix(H,.06,(x-5.75)/9.45)-.1,z],[x,mix(H,.06,(x-5.75)/9.45)+.95,z],.055,.05,6)
+    b.pole(log[0],[5.8,H+.95,z],[15.3,1.01,z],.045,.045,6)
+    b.pole(log[0],[5.8,H+.45,z],[15.3,.51,z],.035,.035,6)
+  }
+  glass.mesh(group,new T.MeshLambertMaterial({color:0xd5ecef,transparent:true,opacity:.26,depthWrite:false,side:T.DoubleSide}),false,false)
+  for(const [x,z] of [[-17,9.5],[-18.5,4],[-28,9],[9,3.5]])palm(b,x,z,7+rng()*3,rng)
+  solids.box(-4,-3,19.4,16.4,0,5)
+  solids.box(-4.25,8.75,20.2,7.3,0,1.2)
+  solids.box(10.5,8.5,9.6,.15,0,1.1,'rail')
+  solids.box(10.5,10.8,9.6,.15,0,1.1,'rail')
+}

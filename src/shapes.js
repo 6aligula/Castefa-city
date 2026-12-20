@@ -1,3 +1,10 @@
+/**
+ * Utilidades de geometría: Batch (agrupa primitivas en una malla con color
+ * por vértice), texturas de canvas y rótulos.
+ *
+ * AGENTE CODIFICADOR: lee AGENTS.md antes de tocar este archivo. Usa Batch
+ * para el decorado: una malla por bloque es mucho más rápida que miles.
+ */
 import * as T from 'three'
 
 export const TAU = 2 * Math.PI
@@ -13,7 +20,7 @@ const color = new T.Color(), mat = new T.Matrix4(), e = new T.Euler(), q = new T
 const normal = new T.Matrix3(), v = new T.Vector3()
 const base = new T.MeshLambertMaterial({vertexColors:true, side:T.DoubleSide})
 
-// Batch scenery into chunks. The same geometry is reused for every primitive of a given kind.
+/** Agrupa decorado en una sola malla. La geometría de cada primitiva se reutiliza. */
 export class Batch {
   constructor() {
     this.pos=[]; this.rgb=[]; this.norm=[]; this.indices=[]; this.uv=[]

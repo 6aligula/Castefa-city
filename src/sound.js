@@ -1,4 +1,11 @@
+/**
+ * Sonido sintetizado con Web Audio: oleaje, viento, motor y efectos.
+ *
+ * AGENTE CODIFICADOR: lee AGENTS.md antes de tocar este archivo. No se
+ * cargan archivos de audio: el juego debe funcionar sin conexión.
+ */
 // Everything is generated locally. A silent game never allocates an AudioContext.
+/** Crea el mezclador de sonido; no reserva AudioContext hasta enable(true). */
 export function createSound() {
   let ctx, master, noise, surf, foam, wind, motor, buzz, tyres
   let enabled = false, paused = false, suspendTimer

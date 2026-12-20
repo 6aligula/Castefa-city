@@ -1,3 +1,10 @@
+/**
+ * Personajes y coches procedurales: geometría, esqueleto y animación.
+ *
+ * AGENTE CODIFICADOR: lee AGENTS.md antes de tocar este archivo. Las
+ * animaciones reciben velocidades y aceleraciones de physics.js; aquí nunca
+ * se mueve la posición del actor en el mundo.
+ */
 import * as THREE from 'three'
 
 // All shapes use metres, +Z forward. Keep one vertex-coloured mesh per
@@ -291,6 +298,11 @@ function makeRig(mesh, armX, hipX) {
   return { hips, back, neck, limbs }
 }
 
+/**
+ * Crea una persona con esqueleto animado. Las semillas 0-3 son fijas
+ * (0 = jugador, 3 = rival); el resto varía ropa, piel y pelo.
+ * @param {number} [seed]
+ */
 export function createPerson(seed = 0) {
   const n = Math.abs(seed | 0)
   const id = n < 4 ? n : 4 + (n - 4) % 24
@@ -306,9 +318,24 @@ export function createPerson(seed = 0) {
   actor.add(shadow, mesh)
 
   let lastTime, lastAction, motion = 0, phase = (seed * .618) % 1, hitTime = 0
-  actor.userData.animate = (time, speed = 0, action = 'idle') => {
+  let lean = 0, bank = 0, squash = 0
+  /**
+   * Anima el esqueleto. La posición y la altura del salto las pone el
+   * controlador del mundo; aquí solo se mueve el cuerpo.
+   * @param {number} time reloj del juego, s
+   * @param {number} speed velocidad horizontal, m/s
+   * @param {'idle'|'walk'|'run'|'jump'|'hit'|'serve'|'sit'|'cheer'} action
+   * @param {{accel?:number, turn?:number, landed?:number}} [body] aceleración
+   *   longitudinal (m/s²), velocidad de giro (rad/s) e impacto al aterrizar (m/s)
+   */
+  actor.userData.animate = (time, speed = 0, action = 'idle', body = {}) => {
     const dt = lastTime === undefined ? 1/60 : max(0, min(time - lastTime, .1))
     lastTime = time
+    const ease = 1 - Math.exp(-dt * 9)
+    lean += (THREE.MathUtils.clamp((body.accel || 0) * .012, -.14, .16) - lean) * ease
+    bank += (THREE.MathUtils.clamp(-(body.turn || 0) * speed * .011, -.17, .17) - bank) * ease
+    if (body.landed) squash = min(1, squash + body.landed / 5)
+    squash *= Math.exp(-dt * 7.5)
     const v = abs(speed)
     const running = action === 'run' ? 1 : THREE.MathUtils.smoothstep(v, 2, 4.5)
     const air = action === 'jump', hit = action === 'hit', cheer = action === 'cheer', sit = action === 'sit'
@@ -324,10 +351,11 @@ export function createPerson(seed = 0) {
     const cycle = TAU * (phase + (.5 - stance) / 2)
     const swing = cos(cycle), breath = sin(time * 2.7 + seed * 23)
     const idle = (1 - motion) * (hit || air || sit || cheer || serve ? 0 : 1)
-    hips.position.y = sit ? .523 : .907 - motion * (.012 + .051 * swing ** 2) + idle * breath * .004
+    // Lowering the hips on landing makes the leg solver bend the knees.
+    hips.position.y = sit ? .523 : .907 - motion * (.012 + .051 * swing ** 2) + idle * breath * .004 - squash * .1
     hips.position.x = sit ? 0 : -.029 * sin(cycle) * motion + breath * .008 * idle
-    back.rotation.set(.015 + motion * (.09 + .17 * running) - (air ? .13 : 0),
-      -.19 * motion * swing, .026 * motion * sin(cycle) + idle * .012 * breath)
+    back.rotation.set(.015 + motion * (.09 + .17 * running) - (air ? .13 : 0) + lean + squash * .18,
+      -.19 * motion * swing, .026 * motion * sin(cycle) + idle * .012 * breath + bank)
     neck.rotation.set(-back.rotation.x * .8 + idle * .03 * breath,
       -back.rotation.y * .72 + idle * .14 * sin(time * 1.05 + seed), 0)
 
@@ -547,6 +575,7 @@ function makeBody(tint) {
   return g.finish()
 }
 
+/** Crea un descapotable; la semilla 0 es el coche del jugador. */
 export function createCar(seed = 0) {
   const car = new THREE.Group()
   const id = seed === 0 ? 0 : 4 + Math.abs(seed | 0) % carColors.length
@@ -559,13 +588,27 @@ export function createCar(seed = 0) {
   const wheels = new THREE.InstancedMesh(wheelGeometry ??= makeWheel(), paint, 4)
   for (const mesh of [body, driver, wheels]) mesh.castShadow = mesh.receiveShadow = true
   driver.visible = false
-  car.add(new THREE.Mesh(carShadow, shade), body, windows, driver, wheels)
+  // The sprung chassis pitches under braking and rolls in corners; the
+  // wheels and the contact shadow stay on the road.
+  const chassis = new THREE.Group()
+  chassis.add(body, windows, driver)
+  car.add(new THREE.Mesh(carShadow, shade), chassis, wheels)
   car.userData.driver = driver
   const transform = new THREE.Object3D()
-  let prevTime, prevSteer, turn = 0
-  car.userData.animate = (time, speed = 0, steer = 0) => {
+  let prevTime, prevSteer, turn = 0, pitch = 0, roll = 0
+  /**
+   * @param {number} time reloj del juego, s
+   * @param {number} speed velocidad longitudinal, m/s
+   * @param {number} steer volante -1..1
+   * @param {{accel?:number, lateral?:number}} [load] aceleraciones, m/s²
+   */
+  car.userData.animate = (time, speed = 0, steer = 0, load = {}) => {
     const dt = prevTime === undefined ? 0 : THREE.MathUtils.clamp(time - prevTime, 0, .1)
     prevTime = time
+    const k = 1 - Math.exp(-dt * 7)
+    pitch += (THREE.MathUtils.clamp((load.accel || 0) * .0065, -.07, .05) - pitch) * k
+    roll += (THREE.MathUtils.clamp(-(load.lateral || 0) * .0075, -.06, .06) - roll) * k
+    chassis.rotation.set(pitch, 0, roll)
     if (!speed && steer === prevSteer) return
     turn = (turn + dt * speed / .325) % TAU
     prevSteer = steer

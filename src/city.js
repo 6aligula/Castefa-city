@@ -1,3 +1,12 @@
+/**
+ * Ciudad a partir de OpenStreetMap: edificios extruidos con plantas del
+ * Catastro (levels.json), calles, parques, plazas y vías.
+ *
+ * AGENTE CODIFICADOR: lee AGENTS.md antes de tocar este archivo. Antes de
+ * cambiar una calle o un edificio, consulta el Catastro, la web del
+ * Ayuntamiento de Castelldefels y Google Maps / Street View. Los datos se
+ * regeneran con geo/extract.py; no los edites a mano.
+ */
 import * as T from 'three'
 import {Batch,random,paint,label,TAU} from './shapes.js'
 import {walkZ,inside,roadWidth,segmentDistance} from './geography.js'
@@ -179,6 +188,10 @@ function square(group,b){
   }
 }
 
+/**
+ * Construye la ciudad desde los datos OSM ya proyectados.
+ * @returns {(x:number,z:number)=>void} muestra u oculta bloques según el jugador
+ */
 export function buildCity(scene,geo,levels,solids){
   const size=95,cells=new Map(),mat=facade()
   const cellFor=(x,z)=>{

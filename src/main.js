@@ -1,3 +1,24 @@
+/**
+ * Castefa City · punto de entrada y orquestador del juego.
+ *
+ * ╔══════════════════════════════════════════════════════════════════════╗
+ * ║ AGENTE CODIFICADOR: LEE AGENTS.md ANTES DE CODIFICAR.                ║
+ * ║ 1. Corre siempre `npm test` (tests unitarios).                       ║
+ * ║ 2. Corre la prueba de funcionalidades en navegador:                  ║
+ * ║    `npm run check` (compila, abre el juego y recorre                 ║
+ * ║    docs/FUNCIONALIDADES.md). Mira las capturas de test-results/.     ║
+ * ║ 3. Antes de cambiar una calle, edificio o lugar real, consulta el    ║
+ * ║    Catastro, la web oficial del Ayuntamiento y Google Maps / Street  ║
+ * ║    View, y deja la fuente y la fecha en un comentario.               ║
+ * ║ 4. Si añades una funcionalidad, añádela a docs/FUNCIONALIDADES.md    ║
+ * ║    con su test o paso de la prueba en navegador.                     ║
+ * ╚══════════════════════════════════════════════════════════════════════╝
+ *
+ * Este archivo solo conecta sistemas: carga datos, construye el mundo,
+ * lee la entrada, llama a la física (physics.js) y a la cámara (camera.js),
+ * actualiza la interfaz y pinta. La lógica nueva va en su propio módulo.
+ * Mapa de módulos: AGENTS.md › Arquitectura.
+ */
 import './style.css'
 import * as T from 'three'
 import {createPerson,createCar} from './actors.js'
@@ -12,6 +33,8 @@ import {createSound} from './sound.js'
 import {createRadar} from './radar.js'
 import {Solids, parseGeo, dist, shore, walkZ, bounds, spawn, courts, nearestCourt, parkCar, segmentDistance, roadWidth} from './geography.js'
 import {clamp} from './shapes.js'
+import {createWalker,resetWalker,stepWalker,createCarState,stepCar,SURFACES} from './physics.js'
+import {createFollowCamera} from './camera.js'
 
 const $=s=>document.getElementById(s)
 const lerpAngle=(x,y,k)=>x+Math.atan2(Math.sin(y-x),Math.cos(y-x))*k
@@ -30,6 +53,10 @@ async function start(){
   const geo=parseGeo(data),solids=new Solids()
   const scene=new T.Scene(), camera=new T.PerspectiveCamera(54,1,.12,2100)
   const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})
+  // Mapeo de tonos neutro: conserva los colores de la paleta y evita que el
+  // sol de tarde queme la arena y las fachadas claras.
+  renderer.toneMapping=T.NeutralToneMapping
+  renderer.toneMappingExposure=1.08
   const canvas=renderer.domElement
   $('view').append(canvas)
   const resize=()=>{
@@ -55,7 +82,9 @@ async function start(){
   scene.add(player,car)
   const sound=createSound(),radar=createRadar(geo,travel)
   let time=0,mode='walk',overlay='',hidden=false,soundOn=false,noticeTimer
-  let yaw=0,pitch=.19,zoom=1,velocity=0,lift=0,steer=0,vertical=0,lookTimeout=0,lastEvent=0
+  const walker=createWalker(player.position),carState=createCarState(car.position,parkCar.yaw)
+  const view=createFollowCamera(camera,solids)
+  let yaw=0,pitch=.19,zoom=1,lookTimeout=0,lastEvent=0,landed=0
   let pace=0,nearestStreet=0
   const keys=new Set(),stick={x:0,z:0}
   let pulse=false,drag=null,thumb=null
@@ -77,7 +106,9 @@ async function start(){
   function changeMode(value){
     mode=value
     $('use').hidden=$('beacon').hidden=true
-    keys.clear();pulse=false;lift=0;vertical=0;velocity=0;pace=0;steer=0
+    keys.clear();pulse=false;pace=0
+    resetWalker(walker);carState.v=carState.steer=0;carState.yaw=car.rotation.y
+    view.snap()
     car.userData.driver.visible=driving()
     if(driving())setText($('kph'),0)
     player.visible=!driving()
@@ -221,63 +252,47 @@ async function start(){
     return !solids.blocked(x,z,r,y)
   }
   function canWalk(x,z){
-    if(!allowed(x,z,.28,lift))return false
+    if(!allowed(x,z,.28,walker.lift))return false
     const dx=x-car.position.x,dz=z-car.position.z,a=car.rotation.y
     return Math.abs(Math.cos(a)*dx-Math.sin(a)*dz)>1.18||Math.abs(Math.sin(a)*dx+Math.cos(a)*dz)>2.38
   }
+  /** Peatón: convierte la entrada relativa a la cámara en dirección del mundo y simula (physics.js). */
   function walk(dt,x,z){
     const len=Math.hypot(x,z)
     const run=keys.has('ShiftLeft')||keys.has('ShiftRight')||Math.hypot(stick.x,stick.z)>.92
-    const vx=-z*Math.sin(yaw)-x*Math.cos(yaw),vz=-z*Math.cos(yaw)+x*Math.sin(yaw)
-    const speed=(run?7.2:3.85)/Math.max(1,len)
-    if(len>.05)player.rotation.y=lerpAngle(player.rotation.y,Math.atan2(vx,vz),1-Math.exp(-21*dt))
-    if(pulse&&lift===0){vertical=5.1;sound.play('jump')}
-    vertical-=dt*12
-    lift=Math.max(0,lift+vertical*dt)
-    if(!lift)vertical=0
+    let wx=-z*Math.sin(yaw)-x*Math.cos(yaw),wz=-z*Math.cos(yaw)+x*Math.sin(yaw)
+    if(len>1){wx/=len;wz/=len}
+    const heading=player.rotation.y
+    const ev=stepWalker(walker,{x:wx,z:wz,run,jump:pulse},dt,{
+      canMove:canWalk,
+      surface:(x,z)=>z>walkZ(x)+2.5?SURFACES.sand:SURFACES.paved
+    })
+    if(ev.jumped)sound.play('jump')
+    if(len>.05||ev.speed>.3)player.rotation.y=lerpAngle(player.rotation.y,ev.speed>.3?walker.heading:Math.atan2(wx,wz),1-Math.exp(-15*dt))
+    const turn=Math.atan2(Math.sin(player.rotation.y-heading),Math.cos(player.rotation.y-heading))/Math.max(dt,1e-4)
+    pace=ev.speed
     const p=player.position
-    const x0=p.x,z0=p.z
-    if(canWalk(p.x+vx*speed*dt,p.z))p.x+=vx*speed*dt
-    if(canWalk(p.x,p.z+vz*speed*dt))p.z+=vz*speed*dt
-    pace=Math.hypot(p.x-x0,p.z-z0)/dt
-    p.y=lift+(p.z>walkZ(p.x)+2.5?.012:.036)
-    player.userData.animate(time,pace,lift?'jump':pace>5?'run':pace>.05?'walk':'idle')
+    p.y=walker.lift+(p.z>walkZ(p.x)+2.5?.012:.036)
+    player.userData.animate(time,pace,walker.lift?'jump':pace>5?'run':pace>.05?'walk':'idle',{accel:ev.accel,turn,landed:ev.landed})
   }
+  /** Coche: modelo de bicicleta con motor, frenos y resistencias (physics.js). */
   function drive(dt,x,z){
-    const p=car.position
     const brake=keys.has('Space')
-    const friction=brake?21:Math.abs(z)<.08?5.4:0
-    velocity=clamp(velocity-z*dt*(velocity*z>0?16:9),-9,28)
-    velocity=Math.sign(velocity)*Math.max(0,Math.abs(velocity)-friction*dt)
-    steer+=(-x-steer)*(1-Math.exp(-11*dt))
-    const steps=Math.ceil(Math.abs(velocity)*dt/.28)||1
-    for(let i=0;i<steps;i++){
-      const a=car.rotation.y+steer*clamp(velocity/5,-1,1)*dt*(brake?2.45:1.55)/steps
-      const dx=Math.sin(a),dz=Math.cos(a),nx=p.x+velocity*dt*dx/steps,nz=p.z+velocity*dt*dz/steps
-      if([-1.17,0,1.17].some(u=>!allowed(nx+u*dx,nz+u*dz,.93))){
-        velocity=0;break
-      }
-      car.rotation.y=a;p.x=nx;p.z=nz
-    }
+    const ev=stepCar(carState,{throttle:-z,steer:-x,brake},dt,(nx,nz,a)=>{
+      const dx=Math.sin(a),dz=Math.cos(a)
+      return [-1.17,0,1.17].every(u=>allowed(nx+u*dx,nz+u*dz,.93))
+    })
+    car.rotation.y=carState.yaw
+    if(ev.impact>4)sound.play('click')
     if(!drag&&lookTimeout<=0)yaw=lerpAngle(yaw,car.rotation.y,1-Math.exp(-dt*5.4))
-    pace=Math.abs(velocity)
-    car.userData.animate(time,velocity,steer)
+    pace=Math.abs(carState.v)
+    car.userData.animate(time,carState.v,carState.steer,ev)
     setText($('kph'),Math.round(pace*3.6))
   }
-  function follow(){
-    const pos=focus(),riding=driving()
-    const d=(riding?8.2:4.85)*zoom*(camera.aspect<1?1.19:1)
-    target.set(pos.x,(riding?1.31:1.75)+lift*.43,pos.z)
-    const x=-Math.sin(yaw)*Math.cos(pitch),z=-Math.cos(yaw)*Math.cos(pitch)
-    let r=d
-    for(let i=.45;i<d;i+=.18){
-      if(solids.blocked(pos.x+i*x,pos.z+i*z,.16,target.y+Math.sin(pitch)*i,true)){r=i-.16;break}
-    }
-    eye.set(target.x+x*r,Math.max(.4,target.y+Math.sin(pitch)*r),target.z+z*r)
-    camera.position.copy(eye)
-    camera.lookAt(target)
+  function follow(dt){
+    const riding=driving()
+    const r=view.update(dt,{pos:focus(),yaw,pitch,zoom,riding,lift:walker.lift})
     player.visible=!riding&&r>1.16
-    camera.updateMatrixWorld()
   }
   const markerPos=new T.Vector3()
   function hud(){
@@ -344,7 +359,7 @@ async function start(){
     }else{
       if(driving())drive(dt,x,z)
       else walk(dt,x,z)
-      follow()
+      follow(dt)
     }
     pulse=false
     const pos=focus()
@@ -356,6 +371,13 @@ async function start(){
     if(!hidden)hud()
     renderer.render(scene,camera)
   }
+  // Lectura de estado para scripts/smoke.mjs (docs/FUNCIONALIDADES.md). Solo lectura.
+  window.castefa={state:()=>({
+    mode,overlay,speed:pace,lift:walker.lift,grounded:walker.grounded,
+    player:{x:player.position.x,y:player.position.y,z:player.position.z},
+    car:{x:car.position.x,z:car.position.z,v:carState.v,yaw:carState.yaw},
+    match:{active:game.active,phase:game.phase,score:game.score,opponent:game.opponent}
+  })}
   travel(spawn)
   update(.001)
   $('loading').hidden=true

@@ -1,3 +1,11 @@
+/**
+ * Vóley playa: pista, balón con gravedad, rival automático, marcador y
+ * cámara del partido.
+ *
+ * AGENTE CODIFICADOR: lee AGENTS.md antes de tocar este archivo. Los
+ * partidos se prueban a 15, 30, 60 y 144 fps en test/world.test.js; un
+ * cambio de tiempos o física del balón debe pasar todos.
+ */
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { createPerson } from './actors.js'
@@ -6,7 +14,8 @@ const gravity = 9.81
 const ballRadius = 0.145
 const reach = 1.65
 const clamp = THREE.MathUtils.clamp
-const white = 0xfffcf2, blue = 0x1265cb, yellow = 0xffc129, coral = 0xf04736
+const white = 0xfffcf2, blue = 0x1265cb, yellow = 0xffc129, coral = 0xd8432e
+const timber = 0x8f7a5e, timberDark = 0x6f5c45, rope = 0xe6dcc2
 
 // Batch the rigid hardware and painted tapes. The mesh remains see-through
 // from both sides, including at the low angle of the walking camera.
@@ -24,17 +33,16 @@ function makeCourt() {
   for (const s of [-1, 1]) {
     box(8.06, 0.015, 0.06, blue, 0, 0.026, s * 8)
     box(0.06, 0.015, 16, blue, s * 4, 0.026, 0)
+    // Rough timber posts and red-taped nets, as on Lluminetes beach.
     const x = s * 4.65
-    pole(0.069, 2.56, white, x, 1.28, 0)
-    pole(0.165, 1.95, yellow, x, 0.975, 0)
-    pole(0.078, 0.08, blue, x, 2.56, 0)
-    for (const h of [0.19, 1.76]) pole(0.168, 0.06, white, x, h, 0)
-    for (const h of [1.435, 2.395]) box(0.56, 0.018, 0.018, white, s * 4.32, h, 0)
-    box(0.065, 1, 0.04, white, s * 4.02, 1.93, 0)
+    pole(0.088, 2.62, timber, x, 1.31, 0)
+    pole(0.094, 0.05, timberDark, x, 2.62, 0)
+    for (const h of [1.435, 2.395]) box(0.56, 0.018, 0.018, rope, s * 4.32, h, 0)
+    box(0.065, 1, 0.04, coral, s * 4.02, 1.93, 0)
     for (let i = 0; i < 8; i++) pole(0.017, 0.1, i % 2 ? coral : white, s * 4.02, 2.48 + i * 0.1, 0)
   }
-  box(8.1, 0.075, 0.038, white, 0, 2.393, 0)
-  box(8.1, 0.045, 0.03, white, 0, 1.443, 0)
+  box(8.1, 0.075, 0.038, coral, 0, 2.393, 0)
+  box(8.1, 0.045, 0.03, coral, 0, 1.443, 0)
   const court = new THREE.Mesh(mergeGeometries(pieces), new THREE.MeshLambertMaterial({vertexColors: true}))
   court.castShadow = court.receiveShadow = true
   const net = []
@@ -96,6 +104,11 @@ function approach(p, x, z, step) {
   p.z += (z - p.z) * Math.min(1, step / d)
 }
 
+/**
+ * Crea una pista de vóley con su partido.
+ * @param {{x:number,z:number,y?:number,angle?:number,training?:boolean}} court
+ * @returns {{start:Function, stop:Function, update:Function, getState:()=>object}}
+ */
 export function createVolley(scene, {x, y = 0, z, angle = 0, training = true}) {
   const root = new THREE.Group()
   root.name = 'Vòlei platja'
