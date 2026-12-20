@@ -22,6 +22,9 @@ import {pendulo} from './places/pendulo.js'
  * @param {import('./geography.js').Solids} solids colisiones
  * @returns {(x:number,z:number)=>void}
  */
+// Sand paths from the promenade to the volleyball courts, between nets.
+const ACCESS=[-11,-33,-55,-77,-99]
+
 export function buildBeach(scene, solids){
   const rng=random(115), chunks=[]
   for(let i=-11;i<11;i++){
@@ -53,23 +56,30 @@ export function buildBeach(scene, solids){
       }
       if(j%50===0)sail(b,j,shore(j)+17+rng()*79,5+rng()*8,rng()<.5?ivory:fabric[Math.floor(rng()*6)])
     }
-    // Dune scrub, lilac flowers and the rope fences that protect them.
-    for(let j=0;j<(near?70:40);j++){
-      const X=x+rng()*100,z=mix(walkZ(X)+3.1,duneZ(X)-.4,rng())
-      if(X>10&&X<19||X<-12&&X>-90||Math.abs(X+3)<1.9||Math.abs(X-x-9)<1.3)continue
-      if(rng()<.35)lavender(b,X,z,rng)
+    // Protected dune reserve, continuous along the whole beach as on Street
+    // View: sparse small grass tufts scattered over the sand, a few low shrubs
+    // and lilac sea stock, roped off on both sides. Only the boardwalks and the
+    // access paths between the volleyball courts cut through it.
+    const gap=X=>Math.abs(X-x-9)<1.6||X>11.5&&X<19.8||ACCESS.some(a=>Math.abs(X-a)<1.3)
+    const zIn=X=>mix(walkZ(X)+3.1,duneZ(X)-.4,rng())
+    for(let j=0;j<(near?34:18);j++){
+      const X=x+rng()*100,z=zIn(X)
+      if(gap(X))continue
+      if(rng()<.4)lavender(b,X,z,rng)
       else if(b.foliage){
-        // Mastic-like dune shrub: dark core plus photo leaf cards, sunk a little into the sand.
-        const rx=.32+rng()*.9,ry=.2+rng()*.39
-        b.oval(0x4f6330,X,.05,z,rx*.7,ry*.6,.45,rng()*3)
-        canopyCards(b.foliage,rng()<.5?0xc9d6a8:0xb7c792,[X,ry*.55,z],[rx,ry,.6],'leaf',[X,-.2,z],rng)
-      }else b.oval(rng()<.5?0x9eb448:0xaeb75e,X,.1,z,.32+rng()*.9,.17+rng()*.39,.63,rng()*3)
-      grass(b,X,z,rng,near)
+        // Low mastic-like shrub: dark core plus photo leaf cards, sunk into the sand.
+        const rx=.25+rng()*.55,ry=.16+rng()*.26
+        b.oval(0x4f6330,X,.04,z,rx*.7,ry*.6,.4,rng()*3)
+        canopyCards(b.foliage,rng()<.5?0xc9d6a8:0xb7c792,[X,ry*.55,z],[rx,ry,.5],'leaf',[X,-.2,z],rng)
+      }else b.oval(rng()<.5?0x9eb448:0xaeb75e,X,.08,z,.25+rng()*.55,.14+rng()*.26,.5,rng()*3)
+    }
+    for(let j=0;j<(near?220:70);j++){
+      const X=x+rng()*100
+      if(!gap(X))grass(b,X,zIn(X),rng,near)
     }
     const hero=X=>X>-100&&X<24
-    const gap=X=>hero(X)||Math.abs(X-x-9)<1.6||Math.abs((X-x)%33-20)<1.3
-    fenceAlong(b,X=>walkZ(X)+2.85,x,x+100,near,gap)
-    fenceAlong(b,X=>duneZ(X)+.2,x,x+100,near,X=>hero(X)||Math.abs(X-x-9)<1.6)
+    fenceAlong(b,X=>walkZ(X)+2.85,x,x+100,near,X=>gap(X)||!hero(X)&&Math.abs((X-x)%33-20)<1.3)
+    fenceAlong(b,X=>duneZ(X)+.2,x,x+100,near,gap)
     if(i!==0&&i!==-1){
       if(i%3===0&&i!==-3)tower(b,x+20,shore(x+20)-11)
       // Plank boardwalk across the dunes, roped on both sides.

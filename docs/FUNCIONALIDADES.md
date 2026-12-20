@@ -34,6 +34,7 @@ fila. Cada fila dice cómo se comprueba:
 | F-MUN-18 | Mar con reflejo de Fresnel del cielo fotográfico, camino de luz del sol al atardecer, agua transparente en la orilla y espuma donde rompe | visual `mar.jpg`, `atardecer.jpg` |
 | F-MUN-19 | Copas de árbol con ramitas fotográficas: pino piñonero de agujas en parasol y árboles de calle de hoja pequeña, sin bordes recortados ni halos de oclusión | visual `coche.jpg`, `plaza.jpg` |
 | F-MUN-20 | Matorral de duna con hojas fotográficas y ropa de los personajes con tejido de algodón real (la piel queda sin textura de tela) | visual `pendulo.jpg`, `llegada.jpg` |
+| F-MUN-21 | Reserva de dunas continua en toda la playa (también ante El Péndulo y las pistas): orden mar → playa/pistas → reserva con hierbas pequeñas y valla de cuerda → paseo → edificios, con accesos entre pistas | visual `llegada.jpg`, `pendulo.jpg` |
 | F-MUN-08 | El juego funciona sin conexión desde `Castefa-City.html`, sin peticiones externas | nav (modo sin conexión) |
 
 ## Física
