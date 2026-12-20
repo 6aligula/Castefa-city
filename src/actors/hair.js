@@ -79,6 +79,10 @@ export function hairCards(id, hair, longHair, joint) {
       // Hairline: fringe over the forehead, above the ears, down the nape.
       let bottom = 1.69 + front * .02 - back * .13 - (1 - front - back) * .02 + (rng() - .5) * .02
       // Long hair falls to the shoulders at the back and sides, framing the face.
+      // Short styles: 0 fringe, 1 cropped and tousled, 2 swept to one side.
+      const style = longHair ? 0 : id % 3
+      if (style === 1) bottom += .045 * front + .03 * (1 - back)
+      if (style === 2) bottom += .03 * front
       if (longHair) bottom -= back * .2 + (1 - front) * .12 + (1 - front) ** 3 * .04
       const top = 1.795 - layer * .03, width = .055 + rng() * .025
       const u0 = Math.floor(rng() * 4) / 4, segs = 4, j0 = pos.length / 3
@@ -87,14 +91,14 @@ export function hairCards(id, hair, longHair, joint) {
       for (let s = 0; s <= segs; s++) {
         const t = s / segs, y = top + (bottom - top) * t
         for (const side of [-1, 1]) {
-          const aa = a + side * width / .11 / 2
+          const aa = a + side * width / .11 / 2 + (style === 2 ? t * t * .5 * front : 0)
           shell(Math.max(1.555, y), aa, p)
           // All cards start at the crown whorl so the top has no gap.
           if (s === 0) p.set(Math.sin(a) * .006, 1.797, .01 + Math.cos(a) * .006)
           if (y < 1.555) p.y = y, p.z -= (1.555 - y) * .15
           // Lift off the shell, more at the tips so they flick outwards.
           q.copy(p).sub(centre).setY(0).normalize()
-          p.addScaledVector(q, .006 + layer * .006 + t * t * .012)
+          p.addScaledVector(q, .006 + layer * .006 + t * t * (style === 1 ? .03 : .012))
           if (front > .6) p.y += (1 - t) * .004
           pos.push(p.x, p.y, p.z)
           // Light the strands like the scalp under them: radial head normal.

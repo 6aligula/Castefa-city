@@ -61,6 +61,7 @@ fila. Cada fila dice cómo se comprueba:
 | F-PER-11 | Ropa de baño creíble: bañador corto en hombres (pecho y brazos al aire), biquini o bañador entero de pierna alta en mujeres, y todos descalzos con dedos de los pies; cuerpos femeninos con pecho y cadera; gafas de sol de lentes redondeadas y gorra de visera curva | visual, fila con `castefa.scene` |
 | F-PER-12 | Proporciones reales: cabeza ≈ 1/7,5 de la altura (HEAD_SCALE), cuello acorde; zapatillas con suela, puntera, cuello y cordones | visual, fila con `castefa.scene` |
 | F-PER-13 | Barba de pocos días en algunos hombres (tipo de superficie 4) con contorno de patilla, mejilla y bigote; iris con su color sin reflejo grisáceo | visual, primer plano con `castefa.camera` |
+| F-PER-14 | Tres peinados cortos según la persona (flequillo, corto despuntado, peinado de lado) además de melenas; pantalón corto sin bulto en la entrepierna | visual, fila con `castefa.scene` |
 | F-PER-01 | WASD o flechas mueven al jugador relativo a la cámara; Mayús corre; Espacio salta | nav |
 | F-PER-02 | El cuerpo se inclina al acelerar y al girar, y flexiona las rodillas al aterrizar | visual |
 | F-COC-01 | E junto al coche: subir; W acelera (km/h > 8) | nav |

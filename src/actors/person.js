@@ -80,7 +80,7 @@ function buildPerson(id, slim, armX, hipX, swim = false, detail = 1) {
   const [shirt, shorts] = outfits[id % outfits.length]
   g.joint = 0
   // Pelvis: a rounded crotch between the thighs, not a flat panel.
-  g.loft(shorts, [[.79, .045, .07, 0, .004], [.822, hipX + .05, .11], [.86, hipX + .085, .124], [.903, hipX + .093, .128], [.988, .162 + (slim ? .012 : 0), .108]])
+  g.loft(shorts, [[.8, .05, .06, 0, -.01], [.83, hipX + .045, .085, 0, -.008], [.87, hipX + .08, .112, 0, -.004], [.903, hipX + .093, .128], [.988, .162 + (slim ? .012 : 0), .108]])
   g.joint = 1
   torso(g, id, skin, slim, shirt, shorts, swim)
   g.joint = 2
