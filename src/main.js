@@ -1,0 +1,372 @@
+import './style.css'
+import * as T from 'three'
+import {createPerson,createCar} from './actors.js'
+import {createCoast} from './coast.js'
+import {buildBeach} from './beach.js'
+import {buildCity} from './city.js'
+import {addLandmarks} from './landmarks.js'
+import {createVolley} from './volley.js'
+import {makeTracks} from './tracks.js'
+import {populate} from './life.js'
+import {createSound} from './sound.js'
+import {createRadar} from './radar.js'
+import {Solids, parseGeo, dist, shore, walkZ, bounds, spawn, courts, nearestCourt, parkCar, segmentDistance, roadWidth} from './geography.js'
+import {clamp} from './shapes.js'
+
+const $=s=>document.getElementById(s)
+const lerpAngle=(x,y,k)=>x+Math.atan2(Math.sin(y-x),Math.cos(y-x))*k
+const pad=n=>String(n).padStart(2,'0')
+const offline = $('offline-geo') ? JSON.parse($('offline-geo').textContent) : null
+const getData=async file=>{
+  if(offline)return offline[file]
+  const r=await fetch('./geo/'+file+'.json')
+  if(!r.ok)throw Error('Falta el archivo de cartografía '+file)
+  return r.json()
+}
+const setText=(el,value)=>{if(el.textContent!==String(value))el.textContent=value}
+
+async function start(){
+  const [data,levels]=await Promise.all([getData('castelldefels'),getData('levels'),document.fonts.load('800 64px Barlow')])
+  const geo=parseGeo(data),solids=new Solids()
+  const scene=new T.Scene(), camera=new T.PerspectiveCamera(54,1,.12,2100)
+  const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})
+  const canvas=renderer.domElement
+  $('view').append(canvas)
+  const resize=()=>{
+    camera.aspect=innerWidth/innerHeight
+    camera.fov=camera.aspect<.95?66:54
+    camera.updateProjectionMatrix()
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.6,Math.sqrt(2950000/(innerWidth*innerHeight))))
+    renderer.setSize(innerWidth,innerHeight)
+  }
+  window.addEventListener('resize',resize)
+  resize()
+
+  const coast=createCoast(scene,renderer)
+  const beach=buildBeach(scene,solids)
+  const city=buildCity(scene,geo,levels,solids)
+  addLandmarks(scene,solids)
+  const life=populate(scene,geo,solids),tracks=makeTracks(scene)
+  const matches=courts.map((court,i)=>createVolley(scene,{...court,training:i===0}))
+  let selected=courts[0],volley=matches[0],game=volley.getState()
+  const player=createPerson(0), car=createCar(0)
+  car.position.set(parkCar.x,.035,parkCar.z)
+  car.rotation.y=parkCar.yaw
+  scene.add(player,car)
+  const sound=createSound(),radar=createRadar(geo,travel)
+  let time=0,mode='walk',overlay='',hidden=false,soundOn=false,noticeTimer
+  let yaw=0,pitch=.19,zoom=1,velocity=0,lift=0,steer=0,vertical=0,lookTimeout=0,lastEvent=0
+  let pace=0,nearestStreet=0
+  const keys=new Set(),stick={x:0,z:0}
+  let pulse=false,drag=null,thumb=null
+  const mobile=()=>window.matchMedia('(pointer:coarse)').matches
+  const driving=()=>mode==='car'
+  const focus=()=>driving()?car.position:player.position
+  const target=new T.Vector3(),eye=new T.Vector3()
+  function note(text,ms=1750){
+    $('notice').hidden=false
+    $('notice').textContent=text
+    clearTimeout(noticeTimer)
+    noticeTimer=setTimeout(()=>$('notice').hidden=true,ms)
+  }
+  const keyHints={
+    walk:[['Moverse','W A S D'],['Correr','Shift'],['Saltar','Espacio'],['Cámara','mouse']],
+    car:[['Conducir','W A S D'],['Freno','Espacio'],['Bajar','E'],['Cámara','mouse']],
+    volley:[['Moverse','W A S D'],['Golpear','Espacio'],['Salir','Esc']]
+  }
+  function changeMode(value){
+    mode=value
+    $('use').hidden=$('beacon').hidden=true
+    keys.clear();pulse=false;lift=0;vertical=0;velocity=0;pace=0;steer=0
+    car.userData.driver.visible=driving()
+    if(driving())setText($('kph'),0)
+    player.visible=!driving()
+    $('match').hidden=!game.active;$('nav').hidden=game.active
+    $('speed').hidden=!driving()
+    $('atlas').hidden=game.active
+    $('leave').hidden=!game.active
+    $('photo').hidden=game.active
+    $('keys').innerHTML=keyHints[mode].map(([label,keys])=>'<div>'+label+'<small>'+keys.split(' ').map(key=>'<kbd>'+(key==='mouse'?'<svg><use href="#mouse"/></svg>':key)+'</kbd>').join('')+'</small></div>').join('')
+    $('tap').textContent=game.active?'Golpear':driving()?'Freno':'Saltar'
+    $('guide').textContent=game.active?'Muévete al círculo y golpea al llegar el balón. Si esperas hasta el último momento, rematas. Gana quien llegue a cinco puntos.':mobile()?'Arrastra la pantalla para mirar a tu alrededor. Usa el joystick para moverte. Toca el minimapa para viajar.':'Arrastra para mirar y usa la rueda para acercar la cámara. Pulsa E junto al coche o la pista. M abre el mapa y permite viajar. H oculta la interfaz.'
+  }
+  function showOverlay(name){
+    overlay=name
+    keys.clear();pulse=false;drag=null
+    stick.x=stick.z=0;thumb=null
+    $('stick').firstElementChild.style.transform=''
+    $('menu').hidden=name!=='pause'
+    $('mapScreen').hidden=name!=='map'
+    $('hud').hidden=!!name||hidden
+    $('notice').hidden=true
+    if(name==='map')radar.open(focus(),yaw,car.position,driving())
+    sound.update(0,{time,speed:0,beach:0,driving:driving(),paused:!!name})
+  }
+  function travel(dest){
+    if(game.active){
+      volley.stop()
+      volley=matches[0]
+      game=volley.getState()
+    }
+    hidden=false
+    changeMode(dest.car?'car':'walk')
+    yaw=dest.car?car.rotation.y:dest.yaw
+    pitch=dest.pitch ?? (dest.car ? .26 : .155);zoom=1
+    player.position.set(dest.x,.04,dest.z)
+    player.rotation.y=yaw
+    showOverlay('')
+    nearestStreet=0
+    lookTimeout=0
+    if(dest.car)sound.play('enter')
+  }
+  function leaveMatch(){
+    travel({x:selected.x+9.4,z:selected.z,yaw:-Math.PI/2})
+  }
+  function use(){
+    if(overlay||game.active)return
+    if(driving()){
+      for(const d of [1.73,-1.73,2.4,-2.4,3.8,-3.8]){
+        const x=car.position.x+Math.cos(car.rotation.y)*d,z=car.position.z-Math.sin(car.rotation.y)*d
+        if(!solids.blocked(x,z,.35)){travel({x,z,yaw:car.rotation.y});return}
+      }
+      note('Busca un poco más de espacio para bajar')
+    }else if(dist(player.position,car.position)<4.4){
+      travel({x:car.position.x,z:car.position.z,car:true})
+    }else if(dist(player.position,nearestCourt(player.position))<12.8){
+      selected=nearestCourt(player.position)
+      volley=matches[courts.indexOf(selected)]
+      game=volley.getState()
+      lastEvent=game.event
+      hidden=false;volley.start();changeMode('volley');showOverlay('')
+      volley.update(0,{x:0,z:0,hit:false},camera,player)
+      sound.play('click')
+    }else note('Acércate a la pista o al coche')
+  }
+  function toggleMap(){if(!game.active)showOverlay(overlay==='map'?'':'map')}
+  function toggleAudio(){
+    soundOn=!soundOn
+    sound.enable(soundOn)
+    $('audio').querySelector('use').setAttribute('href',soundOn?'#sound':'#mute')
+    $('audio').setAttribute('aria-label',soundOn?'Silenciar':'Activar sonido')
+  }
+  function photo(){
+    if(game.active)return
+    hidden=!hidden;showOverlay('')
+    if(hidden)note(mobile()?'Toca dos veces para volver':'Pulsa H para volver')
+  }
+  function escape(){
+    if(overlay)showOverlay('')
+    else if(hidden)photo()
+    else if(game.active)leaveMatch()
+    else showOverlay('pause')
+  }
+  $('openMap').onclick=$('minimap').onclick=$('atlas').onclick=toggleMap
+  $('closeMap').onclick=$('resume').onclick=()=>showOverlay('')
+  $('audio').onclick=toggleAudio
+  $('pauseButton').onclick=()=>showOverlay('pause')
+  $('reset').onclick=()=>travel(spawn)
+  $('leave').onclick=leaveMatch
+  $('use').onclick=use
+  $('photo').onclick=photo
+  window.addEventListener('keydown',e=>{
+    if(e.ctrlKey||e.altKey||e.metaKey)return
+    if(['Space','ArrowLeft','ArrowUp','ArrowDown','ArrowRight'].includes(e.code))e.preventDefault()
+    if(e.repeat)return
+    if(e.code==='Escape')return escape()
+    if(e.code==='KeyM')return toggleMap()
+    if(overlay)return
+    keys.add(e.code)
+    if(e.code==='KeyV')toggleAudio()
+    if(e.code==='KeyE')use()
+    if(e.code==='KeyH')photo()
+    if(e.code==='Space')pulse=true
+  })
+  window.addEventListener('keyup',e=>keys.delete(e.code))
+  window.addEventListener('blur',()=>{keys.clear();pulse=false;drag=null})
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&!overlay)showOverlay('pause')})
+  canvas.oncontextmenu=e=>e.preventDefault()
+  canvas.onpointerdown=e=>{
+    canvas.setPointerCapture(e.pointerId)
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY}
+  }
+  canvas.onpointermove=e=>{
+    if(!drag||drag.id!==e.pointerId||overlay||game.active)return
+    yaw-=(e.clientX-drag.x)*.006
+    pitch=clamp(pitch+(e.clientY-drag.y)*.004,-.18,.97)
+    lookTimeout=1.35;drag.x=e.clientX;drag.y=e.clientY
+  }
+  canvas.onpointerup=canvas.onpointercancel=()=>drag=null
+  canvas.ondblclick=()=>{if(hidden)photo()}
+  canvas.onwheel=e=>zoom=clamp(zoom+e.deltaY*.001,.65,1.7)
+  $('stick').onpointerdown=e=>{
+    thumb=e.pointerId;$('stick').setPointerCapture(thumb)
+    $('stick').onpointermove(e)
+  }
+  $('stick').onpointermove=e=>{
+    if(e.pointerId!==thumb)return
+    const box=$('stick').getBoundingClientRect()
+    const dx=e.clientX-box.x-box.width/2,dz=e.clientY-box.y-box.height/2
+    const r=Math.max(box.width*.35,Math.hypot(dx,dz))
+    stick.x=dx/r;stick.z=dz/r
+    $('stick').firstElementChild.style.transform='translate('+stick.x*28+'px,'+stick.z*28+'px)'
+  }
+  $('stick').onpointerup=$('stick').onpointercancel=()=>{
+    thumb=null;stick.x=stick.z=0;$('stick').firstElementChild.style.transform=''
+  }
+  $('tap').onpointerdown=e=>{pulse=true;keys.add('Space');$('tap').setPointerCapture(e.pointerId)}
+  $('tap').onpointerup=$('tap').onpointercancel=()=>keys.delete('Space')
+
+  function allowed(x,z,r,y=0){
+    if(x<bounds.west||x>bounds.east||z<bounds.north||z>shore(x)+.4||driving()&&z>walkZ(x)-2.5)return false
+    return !solids.blocked(x,z,r,y)
+  }
+  function canWalk(x,z){
+    if(!allowed(x,z,.28,lift))return false
+    const dx=x-car.position.x,dz=z-car.position.z,a=car.rotation.y
+    return Math.abs(Math.cos(a)*dx-Math.sin(a)*dz)>1.18||Math.abs(Math.sin(a)*dx+Math.cos(a)*dz)>2.38
+  }
+  function walk(dt,x,z){
+    const len=Math.hypot(x,z)
+    const run=keys.has('ShiftLeft')||keys.has('ShiftRight')||Math.hypot(stick.x,stick.z)>.92
+    const vx=-z*Math.sin(yaw)-x*Math.cos(yaw),vz=-z*Math.cos(yaw)+x*Math.sin(yaw)
+    const speed=(run?7.2:3.85)/Math.max(1,len)
+    if(len>.05)player.rotation.y=lerpAngle(player.rotation.y,Math.atan2(vx,vz),1-Math.exp(-21*dt))
+    if(pulse&&lift===0){vertical=5.1;sound.play('jump')}
+    vertical-=dt*12
+    lift=Math.max(0,lift+vertical*dt)
+    if(!lift)vertical=0
+    const p=player.position
+    const x0=p.x,z0=p.z
+    if(canWalk(p.x+vx*speed*dt,p.z))p.x+=vx*speed*dt
+    if(canWalk(p.x,p.z+vz*speed*dt))p.z+=vz*speed*dt
+    pace=Math.hypot(p.x-x0,p.z-z0)/dt
+    p.y=lift+(p.z>walkZ(p.x)+2.5?.012:.036)
+    player.userData.animate(time,pace,lift?'jump':pace>5?'run':pace>.05?'walk':'idle')
+  }
+  function drive(dt,x,z){
+    const p=car.position
+    const brake=keys.has('Space')
+    const friction=brake?21:Math.abs(z)<.08?5.4:0
+    velocity=clamp(velocity-z*dt*(velocity*z>0?16:9),-9,28)
+    velocity=Math.sign(velocity)*Math.max(0,Math.abs(velocity)-friction*dt)
+    steer+=(-x-steer)*(1-Math.exp(-11*dt))
+    const steps=Math.ceil(Math.abs(velocity)*dt/.28)||1
+    for(let i=0;i<steps;i++){
+      const a=car.rotation.y+steer*clamp(velocity/5,-1,1)*dt*(brake?2.45:1.55)/steps
+      const dx=Math.sin(a),dz=Math.cos(a),nx=p.x+velocity*dt*dx/steps,nz=p.z+velocity*dt*dz/steps
+      if([-1.17,0,1.17].some(u=>!allowed(nx+u*dx,nz+u*dz,.93))){
+        velocity=0;break
+      }
+      car.rotation.y=a;p.x=nx;p.z=nz
+    }
+    if(!drag&&lookTimeout<=0)yaw=lerpAngle(yaw,car.rotation.y,1-Math.exp(-dt*5.4))
+    pace=Math.abs(velocity)
+    car.userData.animate(time,velocity,steer)
+    setText($('kph'),Math.round(pace*3.6))
+  }
+  function follow(){
+    const pos=focus(),riding=driving()
+    const d=(riding?8.2:4.85)*zoom*(camera.aspect<1?1.19:1)
+    target.set(pos.x,(riding?1.31:1.75)+lift*.43,pos.z)
+    const x=-Math.sin(yaw)*Math.cos(pitch),z=-Math.cos(yaw)*Math.cos(pitch)
+    let r=d
+    for(let i=.45;i<d;i+=.18){
+      if(solids.blocked(pos.x+i*x,pos.z+i*z,.16,target.y+Math.sin(pitch)*i,true)){r=i-.16;break}
+    }
+    eye.set(target.x+x*r,Math.max(.4,target.y+Math.sin(pitch)*r),target.z+z*r)
+    camera.position.copy(eye)
+    camera.lookAt(target)
+    player.visible=!riding&&r>1.16
+    camera.updateMatrixWorld()
+  }
+  const markerPos=new T.Vector3()
+  function hud(){
+    const pos=focus()
+    const m=Math.min(149,Math.floor(time/11))
+    setText($('clock'),pad(17+Math.floor((30+m)/60))+':'+pad((30+m)%60))
+    if(game.active){
+      setText($('you'),game.score)
+      setText($('rival'),game.opponent)
+      setText($('call'),game.message+(game.finished?(mobile()?' · Toca para repetir':' · Espacio para repetir'):''))
+      setText($('tap'),game.finished?'Repetir':game.phase==='serve'?'Sacar':'Golpear')
+      $('use').hidden=$('beacon').hidden=true
+      return
+    }
+    radar.update(pos,yaw,car.position,driving())
+    const court=nearestCourt(pos),dc=dist(pos,car.position),dv=dist(pos,court)
+    const isCar=dc<dv, d=isCar?dc:dv
+    const mark=isCar?car.position:court
+    const close=isCar?d<4.4:d<12.8
+    $('use').hidden=!(driving()?mobile():close)
+    setText($('use').lastElementChild,driving()?'Bajar':isCar?'Conducir':'Jugar a vóley')
+    markerPos.set(mark.x,(isCar?1.78:2.86)+.09*Math.sin(time*2.7),mark.z).project(camera)
+    const onScreen=markerPos.z<1&&markerPos.z>0&&Math.abs(markerPos.x)<.86&&markerPos.y<.6
+    $('beacon').hidden=driving()||!onScreen||d>66||close
+    if(!$('beacon').hidden){
+      $('beacon').style.transform='translate('+((.5+.5*markerPos.x)*innerWidth)+'px,'+((.5-.5*markerPos.y)*innerHeight)+'px) translate(-50%,-100%)'
+      setText($('targetName'),isCar?'Descapotable':'Vóley playa')
+      setText($('distance'),Math.round(d)+' m')
+      $('beacon').querySelector('use').setAttribute('href',isCar?'#car':'#ball')
+    }
+    if(time>=nearestStreet){
+      nearestStreet=time+.35
+      const {x,z}=pos
+      let place=x<-490?'Platja de Baixador':x>555?'Platja de la Pineda':'Platja de Lluminetes'
+      if(z<walkZ(x)+2.8){
+        place=z<-1100?'El Castell':z<-816?'Centre':z<-310?'Castelldefels':'Lluminetes'
+        let best=16
+        for(const r of geo.roads){
+          if(!r.name||Math.abs(r.x-x)>r.w*.5+16||Math.abs(r.z-z)>r.d*.5+16)continue
+          for(let i=1;i<r.p.length;i++){
+            const ds=segmentDistance(x,z,r.p[i-1],r.p[i])-roadWidth(r.type)*.3
+            if(ds<best){best=ds;place=r.name}
+          }
+        }
+        if(Math.hypot(x-323,z+1187)<46)place='Castell de Castelldefels'
+        if(Math.hypot(x-268,z+951)<19)place="Plaça de l’Església"
+        
+      }
+      if(Math.hypot(x+4,z-10)<11)place='El Péndulo'
+      setText($('zone'),place)
+    }
+  }
+  function update(dt){
+    time+=dt;lookTimeout-=dt
+    const down=(a,b)=>Number(keys.has(a)||keys.has(b))
+    const x=down('KeyD','ArrowRight')-down('KeyA','ArrowLeft')+stick.x
+    const z=down('KeyS','ArrowDown')-down('KeyW','ArrowUp')+stick.z
+    if(volley!==matches[0])matches[0].update(dt)
+    volley.update(dt,{x,z,hit:pulse,jump:pulse},camera,player)
+    if(game.active){
+      player.userData.animate(time,game.speed,game.action)
+      pace=game.speed
+      if(game.event!==lastEvent){sound.play(game.sound);lastEvent=game.event}
+    }else{
+      if(driving())drive(dt,x,z)
+      else walk(dt,x,z)
+      follow()
+    }
+    pulse=false
+    const pos=focus()
+    coast(time,camera)
+    city(pos.x,pos.z);beach(pos.x,pos.z)
+    tracks(time,dt,player,pace,mode==='walk')
+    life(time,pos,game.active?selected:null)
+    sound.update(dt,{time,speed:pace,beach:clamp((pos.z+40)/80,0,1),driving:driving(),paused:false})
+    if(!hidden)hud()
+    renderer.render(scene,camera)
+  }
+  travel(spawn)
+  update(.001)
+  $('loading').hidden=true
+  let last=performance.now()
+  renderer.setAnimationLoop(now=>{
+    const dt=clamp((now-last)/1000,.0001,.075);last=now
+    if(!overlay)update(dt)
+  })
+}
+start().catch(e=>{
+  console.error(e)
+  $('loading').querySelector('span').textContent='No se pudo iniciar. '+e.message
+  $('progress').hidden=true
+})

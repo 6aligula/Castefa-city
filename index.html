@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#1489ab">
+  <title>Castefa City · Verano en Castelldefels</title>
+  <link rel="icon" href="/sun.svg">
+</head>
+<body>
+  <svg aria-hidden="true" class="icons" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14M16 5v14"/></symbol>
+    <symbol id="mute" viewBox="0 0 24 24"><path d="m3 9 4 0 5-4v14l-5-4H3zM16 10l5 5m0-5-5 5"/></symbol>
+    <symbol id="sound" viewBox="0 0 24 24"><path d="m3 9 4 0 5-4v14l-5-4H3zM16 9q3 3 0 6m3-9q5 6 0 12"/></symbol>
+    <symbol id="pin" viewBox="0 0 24 24"><path d="M12 22c3-4 8-8 8-13a8 8 0 0 0-16 0c0 5 5 9 8 13Z"/><circle cx="12" cy="9" r="2.6"/></symbol>
+    <symbol id="ball" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 12Q8 6 13 2m-5 12q-4-7 .5-11.4M12 12q7 .2 8.3 5.5M12 7.5q6 .1 9.9 6.1M12 12Q9 18 2.5 15m13.5-2q-3 7-10.1 6.9"/></symbol>
+    <symbol id="car" viewBox="0 0 24 24"><path d="m3 11 2.5-6h13l2.5 6v7H3zM3 11h18M6 14h2m8 0h2M5 18v2m14-2v2"/></symbol>
+    <symbol id="mouse" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 6v4"/></symbol>
+    <symbol id="mapIcon" viewBox="0 0 24 24"><path d="m2 6 7-3 6 3 7-3v15l-7 3-6-3-7 3zM9 3v15m6-12v15"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="m6 4 14 8-14 8z"/></symbol>
+  </svg>
+  <main id="world" aria-label="Castefa City, mundo abierto de verano">
+    <div id="view"></div>
+    <div id="hud">
+      <div id="logo" aria-label="Castefa City">
+        <span>CASTEFA</span><em>City</em>
+        <svg viewBox="0 0 110 17"><path fill="currentColor" d="M0 13Q41 3 107 1L94 4l16 1Q52 10 9 16l8-4Z"/></svg>
+      </div>
+      <div class="top">
+        <div class="weather"><svg><use href="#sun"/></svg><b>28°</b><i></i><time id="clock">17:30</time></div>
+        <button id="audio" aria-label="Activar sonido" title="Sonido (V)"><svg><use href="#mute"/></svg></button>
+        <button id="pauseButton" aria-label="Pausa" title="Pausa (Esc)"><svg><use href="#pause"/></svg></button>
+      </div>
+      <div id="beacon" hidden>
+        <div class="beacon-label"><span id="targetName">Vóley playa</span><span id="distance"></span></div>
+        <div class="diamond"><svg><use href="#ball"/></svg></div>
+        <span class="stem"></span>
+      </div>
+      <div id="nav">
+        <button id="minimap" aria-label="Abrir mapa" title="Mapa y viaje rápido (M)"><canvas id="mini" width="420" height="420"></canvas><span>N</span></button>
+        <div class="where"><strong id="zone">Platja de Lluminetes</strong><button id="openMap"><kbd>M</kbd>Mapa</button></div>
+      </div>
+      <div id="speed" hidden><b id="kph">0</b> km/h</div>
+      <div id="keys"></div>
+      <button id="use" hidden><kbd>E</kbd><b>Jugar a vóley</b></button>
+      <div id="match" hidden>
+        <div class="score"><span>Tú</span><b id="you">0</b><em>:</em><b id="rival">0</b><span>Rival</span></div>
+        <div class="rule">Partido a 5 puntos</div>
+        <div id="call"></div>
+      </div>
+      <div id="touch">
+        <div id="stick"><i></i></div>
+        <button id="tap">Saltar</button>
+      </div>
+    </div>
+    <div id="notice" role="status" hidden></div>
+    <section id="menu" class="overlay" hidden>
+      <div class="panel">
+        <p>CASTEFA CITY &nbsp; / &nbsp; VERANO</p>
+        <h1>En pausa</h1>
+        <button id="resume" class="primary"><svg><use href="#play"/></svg>Continuar</button>
+        <button id="atlas"><svg><use href="#mapIcon"/></svg>Mapa y viaje rápido</button>
+        <button id="leave" hidden>Salir del partido</button>
+        <button id="reset">Volver a la playa</button>
+        <button id="photo">Ocultar interfaz <kbd>H</kbd></button>
+        <div id="guide"></div>
+        <small><a target="_blank" rel="noopener" href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a target="_blank" rel="noopener" href="/geo/creditos.txt">Catastro y créditos</a> · <a target="_blank" rel="noopener" href="/licencias.txt">Licencias</a></small>
+      </div>
+    </section>
+    <section id="mapScreen" class="overlay" hidden>
+      <div class="panel map-panel">
+        <div class="map-header"><div><p>MAPA &nbsp; / &nbsp; VIAJE RÁPIDO</p><h1>Castelldefels</h1></div><button id="closeMap" title="Cerrar mapa" aria-label="Cerrar mapa"><svg><use href="#close"/></svg></button></div>
+        <div class="chart"><canvas id="map" width="2000" height="1350"></canvas><div id="pins"></div></div>
+        <div id="destinations"></div>
+        <small><a target="_blank" rel="noopener" href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a target="_blank" rel="noopener" href="/geo/castelldefels.json">Datos ODbL</a> · <a target="_blank" rel="noopener" href="/geo/creditos.txt">Catastro y créditos</a> · <a target="_blank" rel="noopener" href="/licencias.txt">Licencias</a></small>
+      </div>
+    </section>
+    <section id="loading"><h1>Castefa <em>City</em></h1><div id="progress"></div><span>Preparando la playa…</span></section>
+  </main>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

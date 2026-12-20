@@ -1,0 +1,25 @@
+{
+  "name": "castefa-city",
+  "description": "Un verano en Castelldefels",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "test": "node --test",
+    "demo": "npm run build && node scripts/standalone.mjs",
+    "smoke": "node scripts/smoke.mjs"
+  },
+  "dependencies": {
+    "@fontsource/barlow": "^5.2.0",
+    "@fontsource/barlow-condensed": "^5.2.0",
+    "@fontsource/permanent-marker": "^5.2.0",
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "playwright": "^1.59.1",
+    "vite": "^7.3.1"
+  }
+}

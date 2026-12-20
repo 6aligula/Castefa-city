@@ -1,0 +1,31 @@
+Castelldefels · Créditos cartográficos
+
+© OpenStreetMap contributors
+https://www.openstreetmap.org/copyright
+
+El archivo castelldefels.json contiene una selección de datos abiertos de
+OpenStreetMap del 12 de diciembre de 2026. El equipo del juego recortó y
+simplificó las geometrías del extracto de Barcelona de BBBike.
+https://download.bbbike.org/osm/bbbike/Barcelona/
+
+La base cartográfica derivada está disponible junto a estos créditos bajo
+Open Database License 1.0 (ODbL).
+https://opendatacommons.org/licenses/odbl/1-0/
+
+Plantas de los edificios
+
+Fuente de las estimaciones de levels.json — Dirección General del Catastro,
+Ministerio de Economía y Hacienda del Reino de España. Servicios INSPIRE
+de Cartografía Catastral. Edificios de Castelldefels (08055), edición del
+21 de agosto de 2026. Acceso el 20 de diciembre de 2026.
+https://www.catastro.hacienda.gob.es/webinspire/index.html
+https://www.catastro.hacienda.gob.es/webinspire/documentos/Licencia.pdf
+
+El equipo calculó una cifra de plantas por edificio a partir del solape de
+su contorno en OpenStreetMap con las distintas partes de la construcción.
+Los datos originales del Catastro pertenecen a la Administración General
+del Estado. Las estimaciones del juego carecen de validez oficial.
+
+El escenario adapta las distancias, los volúmenes y los elementos urbanos
+para facilitar la exploración y el juego. La ubicación de las redes de vóley
+es una interpretación del área deportiva junto a El Péndulo.
