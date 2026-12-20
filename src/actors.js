@@ -26,10 +26,16 @@ const color = c => {
   return palette.get(c)
 }
 
-// A section is ordered counterclockwise as seen from the positive end of its
-// axis. Duplicate vertices between faces for the faceted silhouette.
+/**
+ * Constructor de mallas por caras. Una sección se ordena en sentido
+ * antihorario vista desde el extremo positivo de su eje. Los vértices se
+ * duplican por cara y finish() los suaviza con un ángulo de pliegue: las
+ * curvas (brazos, cabeza, carrocería) quedan lisas y las aristas, vivas.
+ */
 class Shapes {
-  constructor(skinned = false) {
+  constructor(skinned = false, crease = 50) {
+    this.crease = Math.cos(crease * Math.PI / 180)
+    this.faceNormals = []
     this.positions = []
     this.colors = []
     this.indices = []
@@ -40,6 +46,16 @@ class Shapes {
   face(tint, ...points) {
     const start = this.positions.length / 3
     const { r, g, b } = color(tint)
+    // Newell's method: a robust normal for any planar or slightly warped polygon.
+    let nx = 0, ny = 0, nz = 0
+    for (let i = 0; i < points.length; i++) {
+      const a = points[i], c = points[(i + 1) % points.length]
+      nx += (a[1] - c[1]) * (a[2] + c[2])
+      ny += (a[2] - c[2]) * (a[0] + c[0])
+      nz += (a[0] - c[0]) * (a[1] + c[1])
+    }
+    const len = Math.hypot(nx, ny, nz) || 1
+    for (const p of points) this.faceNormals.push(nx / len, ny / len, nz / len)
     for (const p of points) {
       this.positions.push(p[0], p[1], p[2])
       this.colors.push(r, g, b)
@@ -98,8 +114,35 @@ class Shapes {
       for (let i = 0; i < weight.length; i += 4) weight[i] = 1
       geometry.setAttribute('skinWeight', new THREE.BufferAttribute(weight, 4))
     }
-    geometry.computeVertexNormals()
+    geometry.setAttribute('normal', new THREE.Float32BufferAttribute(this.smoothNormals(), 3))
     return geometry
+  }
+
+  // Average the face normals of coincident vertices whose faces meet at less
+  // than the crease angle. Vertices of different joints never merge, so the
+  // skin does not tear when the skeleton bends.
+  smoothNormals() {
+    const P = this.positions, F = this.faceNormals, groups = new Map()
+    const count = P.length / 3
+    for (let i = 0; i < count; i++) {
+      const key = Math.round(P[i*3] * 2e3) + ',' + Math.round(P[i*3+1] * 2e3) + ',' + Math.round(P[i*3+2] * 2e3) +
+        (this.joints ? ',' + this.joints[i*4] : '')
+      if (!groups.has(key)) groups.set(key, [])
+      groups.get(key).push(i)
+    }
+    const out = new Float32Array(P.length)
+    for (const list of groups.values()) {
+      for (const i of list) {
+        let x = 0, y = 0, z = 0
+        for (const j of list) {
+          if (F[i*3]*F[j*3] + F[i*3+1]*F[j*3+1] + F[i*3+2]*F[j*3+2] < this.crease) continue
+          x += F[j*3]; y += F[j*3+1]; z += F[j*3+2]
+        }
+        const len = Math.hypot(x, y, z) || 1
+        out[i*3] = x / len; out[i*3+1] = y / len; out[i*3+2] = z / len
+      }
+    }
+    return out
   }
 }
 
