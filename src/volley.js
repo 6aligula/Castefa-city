@@ -212,10 +212,12 @@ export function createVolley(scene, {x, y = 0, z, angle = 0, training = true}) {
     queued = strong = false
     sound('hit')
   }
+  // Dry sand swallows most of the energy: a low, dead bounce and a short roll.
   function bounce() {
     pos.y = ballRadius
-    velocity.multiplyScalar(0.55)
-    velocity.y = velocity.y < -0.5 ? -velocity.y : 0
+    velocity.x *= 0.32
+    velocity.z *= 0.32
+    velocity.y = velocity.y < -0.9 ? -velocity.y * 0.24 : 0
   }
   function fly(dt) {
     pos.addScaledVector(velocity, dt)

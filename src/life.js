@@ -6,7 +6,7 @@
 import * as T from 'three'
 import {createPerson,createCar} from './actors.js'
 import {random,TAU,mix} from './shapes.js'
-import {walkZ,shore,courts,dist,roadWidth,segmentDistance} from './geography.js'
+import {walkZ,shore,duneZ,courts,dist,roadWidth,segmentDistance} from './geography.js'
 
 /** Añade paseantes y tráfico. Devuelve la actualización por fotograma. */
 export function populate(scene,geo,solids){
@@ -31,6 +31,24 @@ export function populate(scene,geo,solids){
     const ball=new T.Mesh(new T.SphereGeometry(.144,10,7),new T.MeshLambertMaterial({color:0xffcb35}))
     scene.add(ball)
     teams.push({players,ball,x,z})
+  }
+  // Bathers on a summer evening: lying or sitting on towels, and swimmers
+  // whose heads and shoulders show above the water.
+  const bathers=[],towels=new T.Group(),towelColors=[0xe8584a,0x2f8fc9,0xf4c542,0x49b39a,0xf28aa6,0xffffff]
+  scene.add(towels)
+  for(let i=0;i<30;i++){
+    let x=(rng()-.5)*520
+    if(x>-100&&x<30)x+=x<-35?-90:80      // keep the courts and El Péndulo clear
+    const kind=i<12?'lie':i<22?'sit':'swim'
+    const z=kind==='swim'?shore(x)+4+rng()*10:mix(duneZ(x)+3,shore(x)-4,rng())
+    const g=person(x,z,rng()*TAU)
+    if(kind==='lie'){g.rotation.set(-Math.PI/2,0,0,'YXZ');g.rotation.y=rng()*TAU;g.position.y=.15}
+    if(kind!=='swim'){
+      const towel=new T.Mesh(new T.PlaneGeometry(.95,1.9).rotateX(-Math.PI/2),new T.MeshLambertMaterial({color:towelColors[i%6]}))
+      towel.position.set(x,.02,z);towel.rotation.y=g.rotation.y+(kind==='lie'?0:Math.PI/2)
+      towel.receiveShadow=true;towels.add(towel)
+    }
+    bathers.push({g,x,z,kind,phase:rng()*TAU})
   }
   const links=[],walks=[],residents=[]
   for(let i=0;i<16;i++)residents.push({g:person(0,0,0),speed:.9+rng()*.52})
@@ -76,6 +94,12 @@ export function populate(scene,geo,solids){
         g.rotation.y=Math.sign(Math.cos(t))*Math.PI*.5
       }
       g.userData.animate(time+Math.abs(x),walk?speed:0,walk?'walk':'idle')
+    }
+    for(const {g,x,z,kind,phase} of bathers){
+      g.visible=Math.abs(focus.x-x)<100&&Math.abs(focus.z-z)<90
+      if(!g.visible)continue
+      if(kind==='swim')g.position.set(x+Math.sin(time*.3+phase)*1.5,-.98+.06*Math.sin(time*1.7+phase),z)
+      g.userData.animate(time+phase,0,kind==='sit'?'sit':kind==='swim'?'cheer':'idle')
     }
     for(const {players,ball,x,z} of teams){
       const on=active?.x!==x&&dist(focus,{x,z})<102

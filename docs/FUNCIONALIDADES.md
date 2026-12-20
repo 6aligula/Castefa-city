@@ -25,6 +25,7 @@ fila. Cada fila dice cómo se comprueba:
 | F-MUN-09 | Texturas procedurales sin imágenes: asfalto con árido, aceras de panot, estuco de fachadas, tejido y piel de los personajes (`surfaces.js`) | visual `coche.jpg`, `plaza.jpg` |
 | F-MUN-10 | Pinos piñoneros y árboles de calle con ramas; personajes y coches con sombreado suave | visual |
 | F-MUN-11 | El sol baja hacia el oeste (tras el Garraf) de las 17:30 a las 20:00, y cielo, nubes, niebla, agua y luces se vuelven dorados | unit `daylight.test.js`, nav `atardecer.jpg` |
+| F-MUN-12 | Vida en la playa: gente tumbada y sentada en toallas y bañistas en el agua; el balón apenas bota en la arena | visual `playa.jpg` |
 | F-MUN-08 | El juego funciona sin conexión desde `Castefa-City.html`, sin peticiones externas | nav (modo sin conexión) |
 
 ## Física
