@@ -52,10 +52,12 @@ vec4 tri(sampler2D t, vec3 p, vec3 w){
  *   0: color de la foto
  * @param {number} [o.bump] intensidad del mapa de normales
  * @param {number} [o.ao] cuánto oscurece la oclusión de la textura
+ * @param {string} [o.mask] expresión GLSL (0–1) sobre `vc`, el color por vértice,
+ *   que limita dónde actúa la textura (p. ej. la ropa y no la piel)
  * @param {boolean} [o.flip] voltear la normal en caras traseras (doble cara);
  *   false si las normales ya miran al espectador (relieve del horizonte)
  */
-export function surface(material, key, {body = '', space = 'world', set = null, scale = 1, tint = 1, bump = 1, ao = .6, flip = true} = {}) {
+export function surface(material, key, {body = '', space = 'world', set = null, scale = 1, tint = 1, bump = 1, ao = .6, flip = true, mask = '1.'} = {}) {
   // Textures are looked up when the shader compiles (first render), so
   // materials created before loadMedia() finishes still get them.
   const textures = () => set && media?.tex[set]
@@ -66,7 +68,8 @@ export function surface(material, key, {body = '', space = 'world', set = null, 
       `#include <begin_vertex>\nsPos = ${world ? '(modelMatrix * vec4(position, 1.)).xyz' : 'position'};
       sN = ${world ? 'normalize(mat3(modelMatrix) * normal)' : 'normal'};`)
     let frag = 'varying vec3 sPos;\nvarying vec3 sN;\n' + NOISE_GLSL
-    let color = '#include <color_fragment>\n'
+    // vc: vertex colour before texturing; tMask limits where the texture acts.
+    let color = `#include <color_fragment>\nvec3 vc = diffuseColor.rgb;\nfloat tMask = clamp(${mask}, 0., 1.);\n`
     if (tex) {
       Object.assign(shader.uniforms, {
         tMap: {value: tex.map}, tNor: {value: tex.normal}, tArm: {value: tex.arm},
@@ -76,8 +79,8 @@ export function surface(material, key, {body = '', space = 'world', set = null, 
       frag += TRIPLANAR_GLSL
       color += `
         vec3 tp = sPos * tScale, tw = triW(normalize(sN));
-        vec3 tc = tri(tMap, tp, tw).rgb;
-        vec3 tarm = tri(tArm, tp, tw).rgb;
+        vec3 tc = mix(tMean, tri(tMap, tp, tw).rgb, tMask);
+        vec3 tarm = mix(vec3(1.), tri(tArm, tp, tw).rgb, tMask);
         // Tint: the vertex colour with the photo's brightness detail only
         // (dividing per channel would shift hues: grey rock turns purple).
         const vec3 LUMA = vec3(.2126, .7152, .0722);
@@ -93,7 +96,7 @@ export function surface(material, key, {body = '', space = 'world', set = null, 
             vec3 nx = texture2D(tNor, tp.zy).xyz * 2. - 1.;
             vec3 ny = texture2D(tNor, tp.xz).xyz * 2. - 1.;
             vec3 nz = texture2D(tNor, tp.xy).xyz * 2. - 1.;
-            nx.xy *= tBump; ny.xy *= tBump; nz.xy *= tBump;
+            nx.xy *= tBump * tMask; ny.xy *= tBump * tMask; nz.xy *= tBump * tMask;
             nx = vec3(nx.xy + n.zy, abs(nx.z) * n.x);
             ny = vec3(ny.xy + n.xz, abs(ny.z) * n.y);
             nz = vec3(nz.xy + n.xy, abs(nz.z) * n.z);
@@ -240,16 +243,17 @@ export function stucco(material) {
  * @param {T.Material} material material de color por vértice
  */
 export function cloth(material) {
-  return pattern(material, 'cloth', `
+  // Skin: warm (red clearly above blue) and red ≥ green. Fabrics get the
+  // cotton jersey photo texture with its knit relief; skin keeps a soft
+  // procedural variation.
+  const skin = 'step(.12, vc.r - vc.b) * step(vc.g, vc.r)'
+  return surface(material, 'cloth', {set: 'jersey', space: 'object', scale: 9, tint: 1, bump: .9, ao: .2,
+    mask: '1. - ' + skin, body: `
     vec3 p = sPos;
-    float fade = 1. - smoothstep(.002, .012, fwidth(p.y));
-    float weave = (sin(p.x * 900.) * sin(p.y * 900.) * .5) * .05 * fade;
-    float folds = (sFbm(vec3(p.x * 11., p.y * 5., p.z * 11.)) - .5) * .38;
-    float skin = (sNoise(p * 26.) - .5) * .08;
-    // Skin tones are warm (red > blue clearly); fabrics get weave and folds.
-    float isSkin = step(.12, diffuseColor.r - diffuseColor.b) * step(diffuseColor.g, diffuseColor.r);
-    diffuseColor.rgb *= 1. + mix(weave + folds, skin, isSkin);
-  `, 'object')
+    float folds = (sFbm(vec3(p.x * 11., p.y * 5., p.z * 11.)) - .5) * .3;
+    float skinVar = (sNoise(p * 26.) - .5) * .08;
+    diffuseColor.rgb *= 1. + mix(folds, skinVar, 1. - tMask);
+  `})
 }
 
 /**

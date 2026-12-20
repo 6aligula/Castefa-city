@@ -9,6 +9,7 @@
  * 100 m que se ocultan lejos del jugador.
  */
 import * as T from 'three'
+import {canopyCards,foliageMaterial} from './foliage.js'
 import {Batch,random,mix,TAU} from './shapes.js'
 import {walkZ,shore,duneZ,courts} from './geography.js'
 import {ivory,wood,teak,iron,fabric,palm,umbrella,deckChair,sail,tower,ropeFence,fenceAlong,lavender,grass,spareCourt,netTexture} from './props.js'
@@ -26,6 +27,7 @@ export function buildBeach(scene, solids){
   for(let i=-11;i<11;i++){
     const x=i*100,near=Math.abs(x+50)<160
     const group=new T.Group(),b=new Batch()
+    if(foliageMaterial())b.foliage=new Batch()
     for(let j=x;j<x+100;j+=12.5){
       const zz=walkZ(j)
       if(Math.abs(j)>40&&Math.round(j/12.5)%2===0){
@@ -56,7 +58,12 @@ export function buildBeach(scene, solids){
       const X=x+rng()*100,z=mix(walkZ(X)+3.1,duneZ(X)-.4,rng())
       if(X>10&&X<19||X<-12&&X>-90||Math.abs(X+3)<1.9||Math.abs(X-x-9)<1.3)continue
       if(rng()<.35)lavender(b,X,z,rng)
-      else b.oval(rng()<.5?0x9eb448:0xaeb75e,X,.1,z,.32+rng()*.9,.17+rng()*.39,.63,rng()*3)
+      else if(b.foliage){
+        // Mastic-like dune shrub: dark core plus photo leaf cards, sunk a little into the sand.
+        const rx=.32+rng()*.9,ry=.2+rng()*.39
+        b.oval(0x4f6330,X,.05,z,rx*.7,ry*.6,.45,rng()*3)
+        canopyCards(b.foliage,rng()<.5?0xc9d6a8:0xb7c792,[X,ry*.55,z],[rx,ry,.6],'leaf',[X,-.2,z],rng)
+      }else b.oval(rng()<.5?0x9eb448:0xaeb75e,X,.1,z,.32+rng()*.9,.17+rng()*.39,.63,rng()*3)
       grass(b,X,z,rng,near)
     }
     const hero=X=>X>-100&&X<24
@@ -71,6 +78,7 @@ export function buildBeach(scene, solids){
       for(const s of [-1,1])ropeFence(b,[X+s*1,walkZ(X)+2.85],[X+s*1,duneZ(X)+.2],near,1.9)
     }
     b.mesh(group)
+    b.foliage?.mesh(group,foliageMaterial(),true,true)
     chunks.push({x:x+50,group})
     scene.add(group)
   }

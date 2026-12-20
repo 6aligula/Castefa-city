@@ -16,6 +16,7 @@ Texturas (tex/): color, normales OpenGL (-nor) y AO/rugosidad/metal (-arm)
   grass     leafy_grass
   concrete  brushed_concrete
   hillside  aerial_grass_rock (laderas del Garraf)
+  jersey    cotton_jersey (ropa de los personajes, a 512 px)
 
 Ramitas para el follaje (tex/), de ambientCG (https://ambientcg.com),
 licencia CC0 1.0. Color y opacidad unidos en un PNG con transparencia.
