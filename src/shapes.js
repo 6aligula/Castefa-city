@@ -19,7 +19,9 @@ const cube = new T.BoxGeometry()
 const shapes = new Map()
 const color = new T.Color(), mat = new T.Matrix4(), e = new T.Euler(), q = new T.Quaternion(), p = new T.Vector3(), s = new T.Vector3()
 const normal = new T.Matrix3(), v = new T.Vector3()
-const base = autoSurface(new T.MeshStandardMaterial({vertexColors:true, side:T.DoubleSide, roughness:.88, metalness:0}), `
+// Fully rough with a softer sky reflection: fronds and thin props seen edge-on
+// would otherwise catch the white horizon (Fresnel) and look washed out.
+const base = autoSurface(new T.MeshStandardMaterial({vertexColors:true, side:T.DoubleSide, roughness:1, metalness:0, envMapIntensity:.75}), `
     float g = (sNoise(sPos*9.)-.5)*.05 + (sNoise(sPos*1.3)-.5)*.05 + (sNoise(sPos*.17)-.5)*.05;
     diffuseColor.rgb *= 1. + g;`)
 

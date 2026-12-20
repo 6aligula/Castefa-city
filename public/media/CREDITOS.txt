@@ -15,3 +15,4 @@ Texturas (tex/): color, normales OpenGL (-nor) y AO/rugosidad/metal (-arm)
   planks    brown_planks_09
   grass     leafy_grass
   concrete  brushed_concrete
+  hillside  aerial_grass_rock (laderas del Garraf)

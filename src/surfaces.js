@@ -52,8 +52,10 @@ vec4 tri(sampler2D t, vec3 p, vec3 w){
  *   0: color de la foto
  * @param {number} [o.bump] intensidad del mapa de normales
  * @param {number} [o.ao] cuánto oscurece la oclusión de la textura
+ * @param {boolean} [o.flip] voltear la normal en caras traseras (doble cara);
+ *   false si las normales ya miran al espectador (relieve del horizonte)
  */
-export function surface(material, key, {body = '', space = 'world', set = null, scale = 1, tint = 1, bump = 1, ao = .6} = {}) {
+export function surface(material, key, {body = '', space = 'world', set = null, scale = 1, tint = 1, bump = 1, ao = .6, flip = true} = {}) {
   // Textures are looked up when the shader compiles (first render), so
   // materials created before loadMedia() finishes still get them.
   const textures = () => set && media?.tex[set]
@@ -76,7 +78,10 @@ export function surface(material, key, {body = '', space = 'world', set = null, 
         vec3 tp = sPos * tScale, tw = triW(normalize(sN));
         vec3 tc = tri(tMap, tp, tw).rgb;
         vec3 tarm = tri(tArm, tp, tw).rgb;
-        diffuseColor.rgb = mix(tc, diffuseColor.rgb * tc / max(tMean, vec3(.02)), tTint);
+        // Tint: the vertex colour with the photo's brightness detail only
+        // (dividing per channel would shift hues: grey rock turns purple).
+        const vec3 LUMA = vec3(.2126, .7152, .0722);
+        diffuseColor.rgb = mix(tc, diffuseColor.rgb * dot(tc, LUMA) / max(dot(tMean, LUMA), .02), tTint);
         diffuseColor.rgb *= mix(1., tarm.r, tAo);
       `
       shader.fragmentShader = shader.fragmentShader
@@ -93,7 +98,8 @@ export function surface(material, key, {body = '', space = 'world', set = null, 
             ny = vec3(ny.xy + n.xz, abs(ny.z) * n.y);
             nz = vec3(nz.xy + n.xy, abs(nz.z) * n.z);
             vec3 wn = normalize(nx.zyx * tw.x + ny.xzy * tw.y + nz.xyz * tw.z);
-            normal = normalize((viewMatrix * vec4(wn, 0.)).xyz);
+            // Back faces of double-sided meshes (palm fronds) face the other way.
+            normal = normalize((viewMatrix * vec4(wn, 0.)).xyz) * ${flip ? 'faceDirection' : '1.'};
           }`)
     }
     shader.fragmentShader = frag + shader.fragmentShader.replace('#include <color_fragment>', color + body)
@@ -155,17 +161,19 @@ export function autoSurface(material, extra = '') {
           * (1. - smoothstep(.62, .8, hi));
         vec3 sn = normalize(sN), tw = triW(sn);
         vec3 pw = sPos * .55, pc = sPos * .4;
-        vec3 detail = mix(tri(cMap, pc, tw).rgb / cMean, tri(wMap, pw, tw).rgb / wMean, wood);
+        const vec3 LUMA = vec3(.2126, .7152, .0722);
+        vec3 detail = mix(vec3(dot(tri(cMap, pc, tw).rgb, LUMA) / dot(cMean, LUMA)), tri(wMap, pw, tw).rgb / wMean, wood);
         diffuseColor.rgb *= mix(vec3(1.), detail, mix(.55, 1., wood));
         vec3 tarm = mix(tri(cArm, pc, tw).rgb, tri(wArm, pw, tw).rgb, wood);
         diffuseColor.rgb *= mix(1., tarm.r, .4);
       `
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor *= mix(.9, 1., tarm.g);')
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor *= mix(.95, 1., tarm.g);')
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
           {
             vec3 wn = normalize(mix(triN(cNor, pc, tw, sn, .45), triN(wNor, pw, tw, sn, 1.), wood));
-            normal = normalize((viewMatrix * vec4(wn, 0.)).xyz);
+            // Back faces of double-sided meshes (palm fronds) face the other way.
+            normal = normalize((viewMatrix * vec4(wn, 0.)).xyz) * faceDirection;
           }`)
     }
     shader.fragmentShader = frag + shader.fragmentShader.replace('#include <color_fragment>', color + extra)

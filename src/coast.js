@@ -10,7 +10,7 @@ import {Batch,random,mix,TAU} from './shapes.js'
 import {walkZ,shore,duneZ} from './geography.js'
 import {daylight} from './daylight.js'
 import {createSky} from './sky.js'
-import {sand as sandSurface} from './surfaces.js'
+import {sand as sandSurface, surface} from './surfaces.js'
 
 function noiseMap(){
   const data = new Uint8Array(512*512), rnd=random(27)
@@ -77,9 +77,36 @@ function hills(scene){
         b.face(c,prev[k],prev[k+1],row[k+1])
       }
     }
-    b.mesh(relief,new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true,fog:false}),false,false)
+    const mesh=b.mesh(relief,hillMaterial,false,false)
+    smoothNormals(mesh.geometry)
   }
   return relief
+}
+
+// Aerial photo of rock and scrub (Poly Haven), in object space because the
+// relief follows the camera. Two scales hide the tiling on 900 m of hillside.
+const hillMaterial=surface(new T.MeshStandardMaterial({vertexColors:true,roughness:1,metalness:0,side:T.DoubleSide,fog:false}),'hills',{
+  set:'hillside',space:'object',scale:1/55,tint:.75,bump:1.2,ao:.5,flip:false,body:`
+    float big=sFbm(sPos*.004);
+    diffuseColor.rgb*=.82+.36*big;`})
+
+/** Averages the normals of coincident vertices: smooth slopes instead of facets. */
+function smoothNormals(geometry){
+  const pos=geometry.attributes.position,nor=geometry.attributes.normal,sum=new Map()
+  const key=i=>Math.round(pos.getX(i)*4)+','+Math.round(pos.getY(i)*4)+','+Math.round(pos.getZ(i)*4)
+  for(let i=0;i<pos.count;i++){
+    // Batch winds the two triangles of each quad oppositely: turn every normal
+    // towards the viewer at the centre before averaging, or they cancel out.
+    const k=key(i),n=sum.get(k)||[0,0,0]
+    let x=nor.getX(i),y=nor.getY(i),z=nor.getZ(i)
+    if(x*pos.getX(i)+y*pos.getY(i)+z*pos.getZ(i)>0){x=-x;y=-y;z=-z}
+    n[0]+=x;n[1]+=y;n[2]+=z;sum.set(k,n)
+  }
+  for(let i=0;i<pos.count;i++){
+    const [x,y,z]=sum.get(key(i)),l=Math.hypot(x,y,z)||1
+    nor.setXYZ(i,x/l,y/l,z/l)
+  }
+  nor.needsUpdate=true
 }
 function shoreStrip(b, back, front, color, y, uv=false){
   for(let i=-1440;i<1440;i+=4){
@@ -150,7 +177,7 @@ function promenade(b){
 export function createCoast(scene, renderer, skies){
   const uniforms={time:{value:0},grain:{value:noiseMap()},sunDir:{value:new T.Vector3(-.2,.66,.74)},dusk:{value:0}}
   scene.background=new T.Color('#bfe8fb')
-  scene.fog=new T.FogExp2('#fffaec',.0053)
+  scene.fog=new T.FogExp2('#fffaec',.0036)
   const sky=createSky(scene,renderer,skies), ridge=hills(scene)
   // Most ambient light now comes from the photographic sky (scene.environment);
   // the hemisphere light only lifts the Lambert materials that remain.

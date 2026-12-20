@@ -14,7 +14,7 @@ import * as T from 'three'
 import {HDRLoader} from 'three/addons/loaders/HDRLoader.js'
 
 /** Juegos de texturas PBR disponibles en public/media/tex/. */
-export const TEXTURES = ['sand', 'asphalt', 'stucco', 'planks', 'grass', 'concrete']
+export const TEXTURES = ['sand', 'asphalt', 'stucco', 'planks', 'grass', 'concrete', 'hillside']
 /** Cielos: foto de la mitad superior (jpg) y HDR de 1K para la luz de entorno. */
 export const SKIES = ['day', 'dusk']
 
