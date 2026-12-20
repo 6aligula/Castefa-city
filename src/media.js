@@ -15,6 +15,8 @@ import {HDRLoader} from 'three/addons/loaders/HDRLoader.js'
 
 /** Juegos de texturas PBR disponibles en public/media/tex/. */
 export const TEXTURES = ['sand', 'asphalt', 'stucco', 'planks', 'grass', 'concrete', 'hillside']
+/** Atlas de ramitas con transparencia (ambientCG, CC0) para foliage.js. */
+export const SPRITES = ['leaves', 'needles']
 /** Cielos: foto de la mitad superior (jpg) y HDR de 1K para la luz de entorno. */
 export const SKIES = ['day', 'dusk']
 
@@ -58,11 +60,11 @@ function meanColor(image) {
 /**
  * Carga todos los recursos.
  * @returns {Promise<{tex:Object<string,{map:T.Texture,normal:T.Texture,arm:T.Texture,mean:T.Color}>,
- *   sky:Object<string,{photo:T.Texture,hdr:T.DataTexture}>}>}
+ *   sky:Object<string,{photo:T.Texture,hdr:T.DataTexture}>, sprites:Object<string,T.Texture>}>}
  */
 export async function loadMedia() {
   const hdr = new HDRLoader().setDataType(T.FloatType)
-  const [sets, skies] = await Promise.all([
+  const [sets, skies, sprites] = await Promise.all([
     Promise.all(TEXTURES.map(async name => {
       const [map, normal, arm] = await Promise.all([
         texture('tex/' + name + '.jpg', true),
@@ -79,6 +81,7 @@ export async function loadMedia() {
       photo.wrapT = T.ClampToEdgeWrapping
       return [name, {photo, hdr: data}]
     })),
+    Promise.all(SPRITES.map(async name => [name, await texture('tex/' + name + '.png', true)])),
   ])
-  return {tex: Object.fromEntries(sets), sky: Object.fromEntries(skies)}
+  return {tex: Object.fromEntries(sets), sky: Object.fromEntries(skies), sprites: Object.fromEntries(sprites)}
 }

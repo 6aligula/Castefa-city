@@ -16,3 +16,8 @@ Texturas (tex/): color, normales OpenGL (-nor) y AO/rugosidad/metal (-arm)
   grass     leafy_grass
   concrete  brushed_concrete
   hillside  aerial_grass_rock (laderas del Garraf)
+
+Ramitas para el follaje (tex/), de ambientCG (https://ambientcg.com),
+licencia CC0 1.0. Color y opacidad unidos en un PNG con transparencia.
+  leaves.png   LeafSet002 (ramitas de hoja pequeña)
+  needles.png  LeafSet019 (ramas de conífera)

@@ -40,6 +40,7 @@ import {createInput} from './input.js'
 import {loadMedia} from './media.js'
 import {createPost} from './post.js'
 import {useMedia} from './surfaces.js'
+import {initFoliage} from './foliage.js'
 
 const $=s=>document.getElementById(s)
 const lerpAngle=(x,y,k)=>x+Math.atan2(Math.sin(y-x),Math.cos(y-x))*k
@@ -57,6 +58,7 @@ async function start(){
   const [data,levels,media]=await Promise.all([getData('castelldefels'),getData('levels'),loadMedia(),document.fonts.load('800 64px Barlow')])
   // Photo textures must be registered before any material is built.
   useMedia(media)
+  initFoliage(media.sprites)
   const geo=parseGeo(data),solids=new Solids()
   const scene=new T.Scene(), camera=new T.PerspectiveCamera(54,1,.12,2100)
   const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})

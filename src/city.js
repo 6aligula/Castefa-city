@@ -12,6 +12,7 @@ import {Batch,random,paint,label,TAU} from './shapes.js'
 import {walkZ,inside,roadWidth,segmentDistance,parkCar,spawn} from './geography.js'
 import {asphalt,panot,stucco,lawn} from './surfaces.js'
 import {tree,bins,rooftop,parkedCars} from './cityprops.js'
+import {foliageMaterial} from './foliage.js'
 
 function facade(){
   const map=paint(768,512,(g,w,h)=>{
@@ -230,6 +231,7 @@ export function buildCity(scene,geo,levels,solids){
     cellFor(o.x,o.z).land.push(o)
   }
   const sq=new Batch()
+  if(foliageMaterial())sq.foliage=new Batch()
   square(scene,sq)
   for(const [x,z] of [[-20,4],[32,1],[-29,3],[38,6],[-8,-17],[-17,-18.5],[-31,-24.5],[-48,-21.5],[-38,-15.5]]){
     tree(sq,x,z,6,random(x))
@@ -276,8 +278,11 @@ export function buildCity(scene,geo,levels,solids){
     strip(sq,[266+a-7,-952+c+7],[266+a+7,-952+c-7],.042,0xbfab92,.021)
   }
   sq.mesh(scene)
+  sq.foliage?.mesh(scene,foliageMaterial(),true,true)
   function generate(cell){
     const g=cell.group=new T.Group(),b=new Batch(),walls=new Batch(),ground=new Batch(),tar=new Batch(),pave=new Batch(),grass=new Batch()
+    // Tree crowns as photo cards (foliage.js), drawn with their own material.
+    if(foliageMaterial())b.foliage=ground.foliage=new Batch()
     for(const o of cell.land){
       const rng=random(o.id)
       flat(o.water?ground:grass,o.p,o.water?0x46afbf:0x9cc26b,-.033)
@@ -295,6 +300,7 @@ export function buildCity(scene,geo,levels,solids){
     tar.mesh(g,tarMat,false,true)
     pave.mesh(g,paveMat,false,true)
     grass.mesh(g,lawnMat,false,true)
+    b.foliage?.mesh(g,foliageMaterial(),true,true)
     walls.mesh(g,mat)
     scene.add(g)
   }

@@ -8,6 +8,7 @@
  */
 import {TAU} from './shapes.js'
 import {inside} from './geography.js'
+import {canopyCards} from './foliage.js'
 
 /**
  * Azotea transitable: caseta de escalera, aparatos de aire acondicionado,
@@ -72,9 +73,16 @@ export function tree(b,x,z,h,rng){
       b.pole(0x7a4f35,top,end,.08,.05,5)
     }
     const greens=[0x3f6e3c,0x4a7a3f,0x355f36,0x56843f]
+    const crown=[top[0],top[1]+h*.1,top[2]]
     for(let j=0;j<9;j++){
       const a=j*2.4+rng()*.5,d=j?h*(.12+rng()*.2):0
-      b.oval(greens[j%4],top[0]+d*Math.cos(a),top[1]+h*(.1+rng()*.06)-d*.15,top[2]+d*Math.sin(a),h*(.17+rng()*.06),h*.07,h*(.16+rng()*.06),a,0,0,1)
+      const c=[top[0]+d*Math.cos(a),top[1]+h*(.1+rng()*.06)-d*.15,top[2]+d*Math.sin(a)]
+      const r=[h*(.17+rng()*.06),h*.07,h*(.16+rng()*.06)]
+      if(b.foliage){
+        // Dark core so the crown never looks hollow, then photo tufts around it.
+        if(j<3)b.oval(0x2c4a2a,c[0],c[1]-r[1]*.3,c[2],r[0]*.6,r[1]*.6,r[2]*.6,a,0,0,1)
+        canopyCards(b.foliage,[0xe4f0dc,0xd2e2c8,0xc4d6bc][j%3],c,r,'pine',crown,rng)
+      }else b.oval(greens[j%4],c[0],c[1],c[2],r[0],r[1],r[2],a,0,0,1)
     }
     return
   }
@@ -84,9 +92,14 @@ export function tree(b,x,z,h,rng){
     b.pole(0x86624a,[x,h*.42,z],end,.08,.05,5)
   }
   const greens=[0x7ea648,0x6d9a43,0x8fb24f,0x5f8f3e]
+  const crown=[x,h*.74,z]
   for(let j=0;j<7;j++){
     const a=j*2.4+rng()*.4,d=j?h*(.14+rng()*.1):0,y=h*(.7+(j%3)*.06+rng()*.05)
-    b.oval(greens[(j+Math.floor(rng()*2))%4],x+d*Math.cos(a),y,z+d*Math.sin(a),h*(.17+rng()*.05),h*(.15+rng()*.05),h*(.17+rng()*.05),a,.1,.05,1)
+    const c=[x+d*Math.cos(a),y,z+d*Math.sin(a)],r=[h*(.17+rng()*.05),h*(.15+rng()*.05),h*(.17+rng()*.05)]
+    if(b.foliage){
+      if(j<2)b.oval(0x3d5a2c,c[0],c[1],c[2],r[0]*.62,r[1]*.62,r[2]*.62,a,.1,.05,1)
+      canopyCards(b.foliage,[0xffffff,0xeef6e2,0xdce8cc][j%3],c,r,'leaf',crown,rng)
+    }else b.oval(greens[(j+Math.floor(rng()*2))%4],c[0],c[1],c[2],r[0],r[1],r[2],a,.1,.05,1)
   }
 }
 // Bins are inserted once into the collision grid even if a cell is rebuilt.

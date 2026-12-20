@@ -34,6 +34,19 @@ export function createPost(renderer, scene, camera, {enabled}) {
   ao.updateGtaoMaterial({radius: .9, distanceExponent: 1.6, thickness: 1.2, scale: 1, samples: 12})
   ao.updatePdMaterial({lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 12})
   ao.blendIntensity = .85
+  // The AO normal pass ignores alpha: cut-out cards (tree crowns, nets) and
+  // see-through surfaces would cast grey rectangles. Leave them out of it.
+  const hideLinesAndPoints = ao._overrideVisibility.bind(ao)
+  ao._overrideVisibility = () => {
+    hideLinesAndPoints()
+    scene.traverse(o => {
+      const m = o.material
+      if (o.visible && o.isMesh && m && (m.alphaTest > 0 || m.transparent)) {
+        o.visible = false
+        ao._visibilityCache.push(o)
+      }
+    })
+  }
   composer.addPass(ao)
   // Only very bright pixels bloom: the sun disc, specular glints on the sea.
   const bloom = new UnrealBloomPass(new T.Vector2(size.x / 2, size.y / 2), .28, .55, .92)

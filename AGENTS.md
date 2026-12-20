@@ -53,6 +53,8 @@ Convenciones:
   responsabilidades, como `beach.js` → `props.js` + `places/`.
 - **Rendimiento**: el decorado va en `Batch`, una malla por bloque de 100 m.
   Evita crear mallas sueltas por objeto. Usa el detalle `fine` solo cerca.
+- **Transparencias**: los materiales con `alphaTest` o `transparent` quedan fuera
+  de la oclusión ambiental (`post.js`); no hace falta marcarlos.
 - **Presupuesto de render**: menos de 1500 draw calls y 3 M de triángulos
   (F-REN-01). Míralo con `window.castefa.state().render`.
 - **Sin conexión**: nada se descarga de internet en tiempo de ejecución. Las
@@ -78,5 +80,6 @@ Convenciones:
 - Movimiento: `physics.js` (simulación), `main.js › walk/drive` (entrada).
 - Cámara: `camera.js` (exploración) y `volley.js` (partido).
 - Luz y hora: `daylight.js` (cálculo) y `coast.js` (aplicación).
-- Texturas: `surfaces.js` (asfalto, panot, estuco, césped, tejido).
+- Texturas: `surfaces.js` (asfalto, panot, estuco, césped, tejido), recursos en `media.js`.
+- Copas de árbol: `foliage.js` (tarjetas con racimos de ramitas reales), usadas por `cityprops.js › tree()` vía `b.foliage`.
 - Agua a pie: `geography.js › waterDepth`, `physics.js › SURFACES.water`, `wake.js`.
