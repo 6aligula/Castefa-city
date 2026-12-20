@@ -63,32 +63,52 @@ function makeSky(scene,uniforms){
   return sky
 }
 
+/**
+ * Relieve del horizonte en tres crestas. Perfil real visto desde la playa:
+ * el macizo calizo del Garraf alto al oeste, las colinas de Castelldefels y
+ * el Montmar al norte, y el llano del delta del Llobregat al este. El color
+ * mezcla matorral verde oliva, roca caliza en lo alto y en las pendientes, y
+ * bruma azul que crece con la distancia. Se ilumina con el sol del juego.
+ */
 function hills(scene){
-  // Two overlapping ridgelines beyond the western end of the beach.
   const rnd=random(970)
   const relief=new T.Group()
   scene.add(relief)
+  const scrub=new T.Color('#6d8560'),pine=new T.Color('#4f6b4b'),rock=new T.Color('#b3ad9c'),haze=new T.Color('#a8bccb')
+  const profile=a=>{
+    // a: 0 = oeste, π/2 = norte, π = este.
+    const garraf=Math.exp(-(((a-.25)/.55)**2))*1.15
+    const hillsN=Math.exp(-(((a-1.45)/.45)**2))*.55
+    const delta=1-Math.min(1,Math.max(0,(a-2.1)/.6))
+    return Math.max(.05,garraf+hillsN)*(.35+.65*delta)
+  }
   for(let j=0;j<3;j++){
-    const b=new Batch(),rows=[]
-    const rad=950-j*125
-    for(let i=0;i<=150;i++){
-      const a=i/150*3.47-.34+j*.085
+    const b=new Batch(),rows=[],N=320,K=8
+    const rad=950-j*125,mist=[.62,.4,.18][j]
+    for(let i=0;i<=N;i++){
+      const a=i/N*3.47-.34+j*.085
       const t=Math.max(0,Math.min(1,(a+.34-j*.085)*3.3))
-      const h=t*(.114+.045*Math.sin(a*6.4+.7*j)+.032*Math.sin(13*a+j)+.018*Math.cos(23*a)+rnd()*.018)*(1-j*.19)
+      // Karst ridges: sharp crests from folded |sin| octaves.
+      let ridge=0,amp=1,f=5.3
+      for(let o=0;o<4;o++){ridge+=amp*(1-Math.abs(Math.sin(a*f+j*1.7+o)));amp*=.48;f*=2.13}
+      const h=t*profile(a)*(.07+.05*ridge+rnd()*.006)*(1-j*.17)
       const row=[]
-      for(let k=0;k<=4;k++){
-        const d=rad*(1-k*.058+rnd()*.041)
-        row.push([-Math.cos(a)*d,d*(h*(1-k/4)+rnd()*.014-.016),-Math.sin(a)*d])
+      for(let k=0;k<=K;k++){
+        const d=rad*(1-k*.03+rnd()*.012)
+        const fall=1-k/K
+        row.push([-Math.cos(a)*d,d*(h*fall*fall*(3-2*fall)+rnd()*.004-.016),-Math.sin(a)*d])
       }
       rows.push(row)
-      if(i)for(let k=0;k<4;k++){
-        const prev=rows[i-1]
-        const col=new T.Color(['#adc7db','#91b2c4','#789ea5'][j])
-        b.face(col.clone().multiplyScalar(.92+rnd()*.1),prev[k],row[k],row[k+1])
-        b.face(col.clone().multiplyScalar(.96+rnd()*.1),prev[k],prev[k+1],row[k+1])
+      if(i)for(let k=0;k<K;k++){
+        const prev=rows[i-1],top=1-k/K
+        const slope=Math.abs(row[k][1]-row[k+1][1])/(rad*.03)
+        const c=scrub.clone().lerp(pine,rnd()*.5).lerp(rock,Math.min(1,top*top*.7+slope*.5)*.5)
+        c.lerp(haze,mist).multiplyScalar(.93+rnd()*.1)
+        b.face(c,prev[k],row[k],row[k+1])
+        b.face(c,prev[k],prev[k+1],row[k+1])
       }
     }
-    b.mesh(relief,new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true,fog:false}),false,false)
+    b.mesh(relief,new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true,fog:false}),false,false)
   }
   return relief
 }
