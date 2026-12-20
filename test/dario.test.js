@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import {createDario,PHRASES} from '../src/dario.js'
+import {createDario,PHRASES,SHOWS} from '../src/dario.js'
 import {pickVoice,pitchFor,accent} from '../src/speech.js'
 import {Solids,spawn,courts,dist} from '../src/geography.js'
 
@@ -109,4 +109,47 @@ test('Cada frase de Darío tiene su audio grabado y el estado lo indica',async()
   run(14)
   const i=PHRASES[d.state.topic].indexOf(d.state.phrase)
   assert.equal(d.state.clip,clipFor(d.state.topic,i))
+})
+
+test('Escena «chica»: pelotea con ella, se luce al vernos y luego nos susurra',()=>{
+  const d=createDario(new T.Scene(),new Solids(),{pickScene:()=>'chica'}),c=courts[0]
+  const player=new T.Vector3(c.x,0,c.z-30),match={active:false,score:0,opponent:0,finished:false},heard=[]
+  let time=0,said=0
+  const run=s=>{for(let t=0;t<s;t+=1/30){
+    d.update(1/30,{time:time+=1/30,player,yaw:0,driving:false,match,court:c})
+    if(d.state.said!==said){said=d.state.said;heard.push(d.state.topic)}
+    assert.ok(d.girl.person.position.toArray().every(Number.isFinite))
+  }}
+  run(15)
+  assert.equal(d.state.scene,'chica');assert.equal(d.state.mode,'juega');assert.equal(d.girl.state.mode,'juega')
+  assert.ok(d.girl.state.touches>=6,'se pasan el balón: '+d.girl.state.touches)
+  assert.ok(heard.includes('piropo')&&!heard.includes('espera'),heard.join())
+  // Llegamos a la pista: se luce delante de nosotros y después viene.
+  heard.length=0
+  player.set(c.x+9,0,c.z+3)
+  run(1)
+  assert.equal(d.state.mode,'lucirse')
+  run(40)
+  assert.deepEqual(heard.slice(0,SHOWS),Array(SHOWS).fill('lucirse'))
+  assert.equal(heard[SHOWS],'susurro','lo primero que nos dice, por lo bajo')
+  assert.equal(d.state.mode,'charla');assert.equal(d.girl.state.mode,'sentada')
+  assert.ok(heard.filter(t=>t==='susurro').length>=2,'vuelve a susurrar mientras ella está: '+heard.join())
+  assert.ok(dist(d.girl.person.position,{x:c.x+1.8,z:c.z+6.6})<.2,'sentada en la arena')
+  // Nos vamos: se despide y vuelve al peloteo.
+  heard.length=0
+  player.set(c.x,0,c.z-40)
+  run(30)
+  assert.equal(heard[0],'adios');assert.equal(d.state.mode,'juega');assert.equal(d.girl.state.mode,'juega')
+})
+
+test('Escena «chica»: un batazo acaba con el peloteo',()=>{
+  const d=createDario(new T.Scene(),new Solids(),{pickScene:()=>'chica'}),c=courts[0]
+  const player=new T.Vector3(c.x+6,0,c.z+1),match={active:false,score:0,opponent:0,finished:false}
+  let time=0
+  const run=s=>{for(let t=0;t<s;t+=1/30)d.update(1/30,{time:time+=1/30,player,yaw:0,driving:false,match,court:c})}
+  run(2)
+  assert.equal(d.strike(player),true)
+  assert.equal(d.girl.state.mode,'sentada')
+  run(6)
+  assert.notEqual(d.state.mode,'juega')
 })

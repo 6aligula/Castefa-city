@@ -38,7 +38,7 @@ Capas, de abajo arriba. Una capa solo importa de las de debajo.
 | Escenarios | `coast.js`, `beach.js`, `city.js` (+ `cityprops.js`) | Disposición: dónde va cada cosa, troceada en bloques |
 | Actores | `actors.js` (fachada), `actors/mesh.js`, `actors/person.js` (cuerpo, LOD), `actors/head.js` (cara), `actors/hair.js` (mechones), `actors/skin.js` (material piel/pelo/ojos/tela), `actors/car.js` | Personas y coches: geometría y animación, nunca posición |
 | Cielo y luz | `daylight.js`, `sky.js`, `post.js` | Hora y sol, cielo fotográfico con IBL, postprocesado (GTAO, bloom) |
-| Sistemas | `volley.js`, `life.js`, `bat.js` (bate y motosierra), `tracks.js`, `wake.js`, `sound.js`, `radar.js`, `camera.js`, `input.js` | Cada uno expone `update` o `animate` |
+| Sistemas | `volley.js`, `life.js`, `dario.js` (+ `girl.js`), `bat.js` (bate y motosierra), `tracks.js`, `wake.js`, `sound.js`, `radar.js`, `camera.js`, `input.js` | Cada uno expone `update` o `animate` |
 | Orquestación | `main.js` | Conecta sistemas, entrada e interfaz. Sin lógica nueva |
 
 Convenciones:

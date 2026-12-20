@@ -3,6 +3,11 @@
  * vóley. Se acerca a quien llega, pide el balón, se felicita en tercera
  * persona y comenta los partidos. Personaje de humor.
  *
+ * Dos escenas (F-DAR-08), elegidas al llegar: «espera», solo junto a las
+ * pistas, y «chica», peloteando con una chica (girl.js) a la que le dice cosas
+ * bonitas; al ver al jugador se luce, y al terminar va a contarle por lo bajo,
+ * como un baboso, lo que piensa de ella.
+ *
  * AGENTE CODIFICADOR: lee AGENTS.md antes de tocar este archivo. Aquí va el
  * comportamiento (sin DOM, se prueba en test/dario.test.js); el bocadillo y la
  * voz están en speech.js.
@@ -12,6 +17,7 @@ import {createPerson} from './actors.js'
 import {random,mix,clamp,TAU} from './shapes.js'
 import {tumble,TUMBLE} from './physics.js'
 import {createBlood} from './blood.js'
+import {createGirl} from './girl.js'
 import {courts,nearestCourt,dist,shore} from './geography.js'
 
 /** Lo que dice en cada situación. Voseo rioplatense. */
@@ -36,7 +42,11 @@ export const PHRASES={
   fallo:['¡Muerto de hambre!','Esa Darío la levantaba dormido, viste.','¡Pero corré, che, muerto de hambre!'],
   ganado:['¡Ganó Darío, papá! Vos también ayudaste.'],
   perdido:['Perdiste vos, pibe. Darío no perdió nunca.'],
-  adios:['¿Ya te vas, che? ¡Muerto de hambre!','Andá, andá. La cancha es de Darío.']
+  adios:['¿Ya te vas, che? ¡Muerto de hambre!','Andá, andá. La cancha es de Darío.'],
+  // Escena «chica»: a ella, dulce; delante del jugador, chulo; al jugador, en voz baja.
+  piropo:['¡Qué linda recepción, mi amor! Manos de seda.','Jugás precioso, linda. Como una gacela, viste.','Con vos hasta la arena brilla más, princesa.','¡Divina! Esa te salió perfecta, corazón.'],
+  lucirse:['¿Viste, mi amor? Hay público. Normal: juega Darío.','Mirá cómo la paro, linda. El de allá, que tome nota.','Eh, vos, mirá y aprendé. ¿Viste, princesa? Un fenómeno.','Tranqui, linda: ese flaco no juega ni a las bolitas.','Fijate, corazón: el mejor de la playa. Y es tuyo.'],
+  susurro:['¿Viste cómo tiene el ojete esta piba? No mires, ¿eh?','Shh... ¿Viste qué lomo? Esta noche cae, viste.','Entre nos: con esa bikini Darío no se concentra.','Despacito, che... ¿Viste cómo me mira? Está loca.','No digas nada, pero esta piba me tiene a mil.','Acercate... ¿Viste ese culito? Lo vio Darío primero.']
 }
 /**
  * Audio grabado de cada frase (ElevenLabs, voz arrogante): public/media/voces/dario/dario_<tema>_<n>.mp3,
@@ -54,6 +64,11 @@ export const MAIMS=3
 /** Distancias a la pista más cercana, m: cuándo viene y cuándo se da por vencido. */
 export const COMES=20, GIVES_UP=29
 const HOME={x:-15,z:31.8}
+/** Escena «chica»: dónde pelotean, uno a cada lado de la red de la primera pista, y dónde se sienta ella. */
+const RALLY=courts[0]
+const DARIO_SPOT={x:RALLY.x+3.8,z:RALLY.z+.6},GIRL_SPOT={x:RALLY.x-3.8,z:RALLY.z-.4},SEAT={x:RALLY.x+1.8,z:RALLY.z+6.6}
+/** Frases con las que se luce delante del jugador antes de dejar el peloteo. */
+export const SHOWS=3
 const LOOK={name:'dario',skin:0xa8633c,hair:0x3d312b,shirt:0xffd21f,shorts:0x2b5590,width:.79,hat:true,gesture:true}
 
 function makeBall(){
@@ -110,18 +125,20 @@ function makePrint(a){
  * Crea a Darío en la playa.
  * @param {T.Scene} scene
  * @param {{blocked:Function}} solids
+ * @param {{pickScene?:()=>('espera'|'chica')}} [options] qué escena toca al llegar
+ *   (al empezar y cada vez que el jugador vuelve de lejos); por defecto, «espera»
  * @returns {{update:Function, pass:()=>boolean, strike:(from:{x:number,z:number},tool?:'bat'|'saw')=>boolean, state:object, person:T.Group}}
  */
-export function createDario(scene,solids){
+export function createDario(scene,solids,{pickScene=()=>'espera'}={}){
   const person=createPerson(7,{look:LOOK}),blood=createBlood(scene,person),ball=makeBall(),at=person.position,rng=random(1986)
   person.userData.neck.add(makeBeanie())
   person.userData.back.add(makePrint(0),makePrint(Math.PI))
-  at.set(HOME.x,.012,HOME.z)
   person.rotation.y=1.2
   scene.add(person,ball)
-  const state={mode:'espera',phrase:'',clip:'',topic:'',said:0,left:0,canPass:false,throwing:0,passes:0,hits:0,rage:0,down:false,lost:0}
+  const girl=createGirl(scene)
+  const state={scene:'espera',whisper:false,mode:'espera',phrase:'',clip:'',topic:'',said:0,left:0,canPass:false,throwing:0,passes:0,hits:0,rage:0,down:false,lost:0}
   const last={},goal=new T.Vector3(HOME.x,0,HOME.z)
-  let wait=4,chat=0,cheer=0,hit=0,toss=null,fall=null,playing=false,score=0,opponent=0,regroup=false
+  let wait=4,chat=0,cheer=0,hit=0,toss=null,fall=null,playing=false,score=0,opponent=0,regroup=false,shows=0,gone=false
 
   function say(topic){
     const list=PHRASES[topic]
@@ -131,6 +148,7 @@ export function createDario(scene,solids){
     state.phrase=list[i]
     state.clip=clipFor(topic,i)
     state.topic=topic
+    state.whisper=topic==='susurro'
     state.said++
     state.left=1.7+state.phrase.length*.055
     wait=state.left+(1.1+rng()*1.6)/(1+state.rage*.8)
@@ -163,7 +181,20 @@ export function createDario(scene,solids){
     }
     return 0
   }
-  const homeward=()=>goal.set(HOME.x,0,HOME.z)
+  const home=()=>state.scene==='chica'?DARIO_SPOT:HOME
+  const homeward=()=>goal.set(home().x,0,home().z)
+  const rallying=()=>state.mode==='juega'||state.mode==='lucirse'
+  /** Monta una escena: Darío en su sitio y, en «chica», ella en el suyo. */
+  function setScene(name){
+    state.scene=name
+    state.mode=name==='chica'?'juega':'espera'
+    toss=null;ball.visible=false
+    at.set(home().x,.012,home().z)
+    goal.set(at.x,0,at.z)
+    girl.hide()
+    if(name==='chica')girl.play(GIRL_SPOT)
+  }
+  setScene(pickScene())
 
   /** El jugador le pasa el balón. Uno de cada tres pases lo falla él, y la culpa es tuya. */
   function pass(){
@@ -186,6 +217,7 @@ export function createDario(scene,solids){
     const lying=fall&&fall.t>TUMBLE.flight+.1&&fall.t<TUMBLE.lying
     if(fall&&!lying||playing)return false
     const a=Math.atan2(at.x-from.x,at.z-from.z)
+    if(rallying())girl.rest(SEAT) // se acabó el peloteo
     blood.hit(a)
     state.hits++
     state.rage=Math.min(RAGE,state.rage+1)
@@ -226,7 +258,7 @@ export function createDario(scene,solids){
     if(!fall.said&&fall.t>.85){fall.said=true;say(fall.maimed?'brazo':'golpe')}
     if(pose.done){
       stand()
-      if(state.mode==='espera'||state.mode==='vuelve')state.mode='viene' // viene a pedir explicaciones
+      if(['espera','vuelve','juega','lucirse'].includes(state.mode))state.mode='viene' // viene a pedir explicaciones
       wait=Math.min(wait,.5)
       return
     }
@@ -271,6 +303,9 @@ export function createDario(scene,solids){
     state.throwing=Math.max(0,state.throwing-dt)
     wait-=dt;cheer-=dt;hit-=dt
     blood.update(dt)
+    const touched=girl.update(dt,time,rallying()&&!fall&&dist(at,DARIO_SPOT)<.6?person:null)
+    if(touched==='dario')hit=.32
+    if(girl.state.mode!=='fuera')girl.person.visible=dist(player,girl.person.position)<112
     if(fall&&match.active)stand()
     if(fall)return tumbling(dt,time)
     let speed=0
@@ -279,6 +314,7 @@ export function createDario(scene,solids){
       if(!playing){
         // Entrenador de banda, dentro de plano también en un móvil vertical.
         playing=true
+        if(rallying())girl.rest(SEAT)
         state.mode='partido'
         toss=null;ball.visible=false
         score=opponent=0
@@ -294,10 +330,17 @@ export function createDario(scene,solids){
     }else{
       if(playing){playing=false;state.mode='viene';homeward()}
       const d=dist(player,nearestCourt(player)),near=!driving&&d<(state.mode==='charla'||state.mode==='viene'?GIVES_UP:COMES)
-      if(away>70&&state.mode!=='espera'){
-        state.mode='espera'
-        at.x=HOME.x;at.z=HOME.z
-        toss=null;ball.visible=false
+      // Al volver de lejos, toca escena nueva.
+      if(away>70&&!gone){gone=true;setScene(pickScene())}
+      else if(away<60)gone=false
+      if(rallying()){
+        if(near&&state.mode==='juega'){state.mode='lucirse';shows=0;wait=Math.min(wait,.8)}
+        if(!near&&state.mode==='lucirse')state.mode='juega'
+        if(wait<=0&&away<34){
+          if(state.mode==='juega')say('piropo')
+          else if(shows<SHOWS){shows++;say('lucirse')}
+          else{girl.rest(SEAT);state.mode='viene'} // deja el peloteo y va a contárselo
+        }
       }
       if(near&&(state.mode==='espera'||state.mode==='vuelve'))state.mode='viene'
       if(!near&&(state.mode==='viene'||state.mode==='charla')){
@@ -311,18 +354,23 @@ export function createDario(scene,solids){
         if(state.mode==='viene'||regroup||Math.hypot(goal.x-x,goal.z-z)>1.1)goal.set(x,0,z)
         regroup=false
         speed=go(dt,clamp(away*1.1,2.2,6.6))
-        if(state.mode==='viene'&&away<3.4){state.mode='charla';say('saludo')}
-        else if(state.mode==='charla'&&wait<=0&&!toss)say(rng()<.7*state.rage/(state.rage+2)?(rng()<.5?'golpe':'insulto'):CHAT[chat++%CHAT.length])
+        // Con la chica sentada cerca, le habla en voz baja de ella.
+        const gossip=girl.state.mode==='sentada'
+        if(state.mode==='viene'&&away<3.4){state.mode='charla';say(gossip?'susurro':'saludo')}
+        else if(state.mode==='charla'&&wait<=0&&!toss)say(gossip&&rng()<.35?'susurro':rng()<.7*state.rage/(state.rage+2)?(rng()<.5?'golpe':'insulto'):CHAT[chat++%CHAT.length])
       }else if(state.mode==='vuelve'){
         speed=go(dt,1.7)
-        if(!speed)state.mode='espera'
-      }else if(wait<=0&&away<34)say('espera')
+        if(!speed&&state.scene==='chica'){state.mode='juega';girl.play(GIRL_SPOT)} // vuelve al peloteo
+        else if(!speed)state.mode='espera'
+      }else if(!rallying()&&wait<=0&&away<34)say('espera')
       // Se aparta si el jugador le pasa por encima.
       if(away<.75){
         const a=away>.01?Math.atan2(at.x-player.x,at.z-player.z):yaw+1.5,x=player.x+Math.sin(a)*.75,z=player.z+Math.cos(a)*.75
         if(!solids.blocked(x,z,.28)){at.x=x;at.z=z}
       }
-      if(!speed&&state.mode!=='vuelve'&&away<34)turn(Math.atan2(player.x-at.x,player.z-at.z),1-Math.exp(-7*dt))
+      // Peloteando mira a la chica, salvo cuando se luce delante del jugador.
+      const look=rallying()&&!(state.mode==='lucirse'&&state.left>0)?girl.person.position:player
+      if(!speed&&state.mode!=='vuelve'&&(away<34||rallying()))turn(Math.atan2(look.x-at.x,look.z-at.z),1-Math.exp(-7*dt))
       flyBall(dt,player)
     }
     state.canPass=state.mode==='charla'&&!toss&&away<6
@@ -331,5 +379,5 @@ export function createDario(scene,solids){
     person.rotation.z=state.rage*.016*Math.sin(time*2.3)
     if(person.visible)person.userData.animate(time,speed,hit>0?'hit':speed>3?'run':speed>.1?'walk':cheer>0?'cheer':'idle')
   }
-  return {update,pass,strike,state,person}
+  return {update,pass,strike,state,person,girl}
 }

@@ -36,7 +36,7 @@ export function accent(text,lang='es-ES'){
 
 /** @param {HTMLElement} el elemento del bocadillo, con un hijo `span` para el texto */
 export function createSpeech(el,camera){
-  const synth=globalThis.speechSynthesis,head=new T.Vector3(),text=el.querySelector('span')
+  const synth=globalThis.speechSynthesis,head=new T.Vector3(),text=el.querySelector('span'),label=el.querySelector('b')
   const player=typeof Audio==='undefined'?null:new Audio()
   let said=0,voiceOn=false
   synth?.getVoices() // el navegador las carga en segundo plano
@@ -74,6 +74,9 @@ export function createSpeech(el,camera){
       if(state.said!==said){
         said=state.said
         text.textContent=state.phrase
+        // Lo que dice por lo bajo, en cursiva y con su aviso.
+        el.classList.toggle('whisper',!!state.whisper)
+        if(label)label.textContent=state.whisper?'Darío, en voz baja':'Darío'
         if(!far&&voiceOn){
           if(state.clip&&player)play(state.clip,state.phrase)
           else speak(state.phrase)

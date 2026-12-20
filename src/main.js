@@ -93,7 +93,9 @@ async function start(){
   const city=buildCity(scene,geo,levels,solids)
   addLandmarks(scene,solids)
   const life=populate(scene,geo,solids),tracks=makeTracks(scene),wake=createWake(scene)
-  const dario=createDario(scene,solids),speech=createSpeech($('bubble'),camera)
+  // ?escena=espera|chica fija la escena de Darío (útil para probar); si no, cada llegada, a suertes.
+  const forced=new URLSearchParams(location.search).get('escena')
+  const dario=createDario(scene,solids,{pickScene:()=>['espera','chica'].includes(forced)?forced:Math.random()<.5?'chica':'espera'}),speech=createSpeech($('bubble'),camera)
   const matches=courts.map((court,i)=>createVolley(scene,{...court,training:i===0}))
   let selected=courts[0],volley=matches[0],game=volley.getState()
   const player=createPerson(0), car=createCar(0)
@@ -389,7 +391,7 @@ async function start(){
     player:{x:player.position.x,y:player.position.y,z:player.position.z},
     car:{x:car.position.x,z:car.position.z,v:carState.v,yaw:carState.yaw},
     match:{active:game.active,phase:game.phase,score:game.score,opponent:game.opponent},
-    dario:{mode:dario.state.mode,topic:dario.state.topic,phrase:dario.state.phrase,clip:dario.state.clip,passes:dario.state.passes,hits:dario.state.hits,down:dario.state.down,lost:dario.state.lost,x:dario.person.position.x,z:dario.person.position.z},
+    dario:{scene:dario.state.scene,whisper:dario.state.whisper,girl:dario.girl.state.mode,touches:dario.girl.state.touches,mode:dario.state.mode,topic:dario.state.topic,phrase:dario.state.phrase,clip:dario.state.clip,passes:dario.state.passes,hits:dario.state.hits,down:dario.state.down,lost:dario.state.lost,x:dario.person.position.x,z:dario.person.position.z},
     bat:{swing:bat.state.swing,hits:bat.state.hits,tool:bat.state.tool,held:bat.state.held},
     render:{post:post.enabled,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,fps:Math.round(fps)}
   })}

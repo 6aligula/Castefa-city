@@ -45,7 +45,8 @@ try {
     await page.locator('#destinations button').nth(i).click()
     await page.locator('#mapScreen').waitFor({state:'hidden'})
   }
-  await page.goto(target)
+  // La escena de Darío va a suertes: el recorrido principal fija «espera».
+  await page.goto(target+'?escena=espera')
   await page.locator('#loading').waitFor({state:'hidden',timeout:30000})
   const state = () => page.evaluate(() => window.castefa.state())
   const hold = async (keys, ms) => {
@@ -193,11 +194,23 @@ try {
     await key('e')
     assert.equal(await page.locator('#match').isVisible(),true)
     // [F-MUN-11] [F-HUD-05] La tarde puede empezar a otra hora con ?hora=HH:MM.
-    await page.goto(target+'?hora=19:50')
+    await page.goto(target+'?hora=19:50&escena=espera')
     await page.locator('#loading').waitFor({state:'hidden',timeout:30000})
     assert.equal(await page.locator('#clock').textContent(),'19:50')
     await capture('atardecer')
   }
+  // [F-DAR-08] Escena «chica»: Darío pelotea con ella, se luce al vernos y viene a susurrarnos.
+  await page.goto(target+'?escena=chica')
+  await page.locator('#loading').waitFor({state:'hidden',timeout:30000})
+  assert.equal((await state()).dario.scene,'chica')
+  await click('#minimap')
+  await go(0)
+  await page.waitForFunction(()=>window.castefa.state().dario.mode==='lucirse',null,{timeout:15000})
+  await page.waitForFunction(()=>window.castefa.state().dario.touches>=2&&window.castefa.state().dario.topic==='lucirse',null,{timeout:20000})
+  await capture('dario-chica')
+  await page.waitForFunction(()=>window.castefa.state().dario.whisper&&window.castefa.state().dario.girl==='sentada',null,{timeout:45000})
+  await page.locator('#bubble.whisper').waitFor({state:'visible',timeout:10000})
+  await capture('dario-susurro')
   assert.deepEqual(errors,[])
   console.log('OK',dir)
 } finally { await browser.close() }

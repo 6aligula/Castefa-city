@@ -50,6 +50,7 @@ kbd{font:700 13px/1 Barlow;display:inline-flex;align-items:center;justify-conten
 #pass{bottom:calc(8% + 60px);background:var(--yellow);color:var(--ink)}
 #pass:hover{background:white;color:var(--ink)}
 #bubble{position:absolute;left:0;top:0;max-width:min(290px,76vw);width:max-content;padding:9px 15px 11px;border-radius:16px;background:#fffffff2;color:var(--ink);font:700 18px/1.25 Barlow;text-align:center;box-shadow:0 4px 16px #241b1140;pointer-events:none}
+#bubble.whisper{font-style:italic;font-weight:600;background:#f4ecffee}
 #bubble b{display:block;font:700 italic 14px/1 'Barlow Condensed';letter-spacing:.06em;text-transform:uppercase;color:#1273a5;margin-bottom:3px}
 #bubble:after{content:'';position:absolute;left:calc(50% + var(--tail,0px));bottom:-8px;margin-left:-9px;border:9px solid transparent;border-bottom:0;border-top-color:#fffffff2}
 #use kbd{background:var(--yellow);height:28px;min-width:28px;font-size:16px}

@@ -448,5 +448,95 @@
   "cat": "brazo",
   "text": "¿Y ahora quién me pasa la pelota, muerto de hambre?",
   "tts": "[mocking, arrogant] ¿Y ahora quién me pasa la pelota, muerto de hambre? [laughs]"
+ },
+ {
+  "file": "dario_piropo_1",
+  "cat": "piropo",
+  "text": "¡Qué linda recepción, mi amor! Manos de seda.",
+  "tts": "[warm, flirtatious, honeyed] ¡Qué linda recepción, mi amor! Manos de seda."
+ },
+ {
+  "file": "dario_piropo_2",
+  "cat": "piropo",
+  "text": "Jugás precioso, linda. Como una gacela, viste.",
+  "tts": "[warm, flirtatious, honeyed] Jugás precioso, linda. Como una gacela, viste."
+ },
+ {
+  "file": "dario_piropo_3",
+  "cat": "piropo",
+  "text": "Con vos hasta la arena brilla más, princesa.",
+  "tts": "[warm, flirtatious, honeyed] Con vos hasta la arena brilla más, princesa."
+ },
+ {
+  "file": "dario_piropo_4",
+  "cat": "piropo",
+  "text": "¡Divina! Esa te salió perfecta, corazón.",
+  "tts": "[warm, flirtatious, honeyed] ¡Divina! Esa te salió perfecta, corazón."
+ },
+ {
+  "file": "dario_lucirse_1",
+  "cat": "lucirse",
+  "text": "¿Viste, mi amor? Hay público. Normal: juega Darío.",
+  "tts": "[loud, showing off, arrogant] ¿Viste, mi amor? Hay público. Normal: juega Darío. [laughs]"
+ },
+ {
+  "file": "dario_lucirse_2",
+  "cat": "lucirse",
+  "text": "Mirá cómo la paro, linda. El de allá, que tome nota.",
+  "tts": "[loud, showing off, arrogant] Mirá cómo la paro, linda. El de allá, que tome nota. [laughs]"
+ },
+ {
+  "file": "dario_lucirse_3",
+  "cat": "lucirse",
+  "text": "Eh, vos, mirá y aprendé. ¿Viste, princesa? Un fenómeno.",
+  "tts": "[loud, showing off, arrogant] Eh, vos, mirá y aprendé. ¿Viste, princesa? Un fenómeno. [laughs]"
+ },
+ {
+  "file": "dario_lucirse_4",
+  "cat": "lucirse",
+  "text": "Tranqui, linda: ese flaco no juega ni a las bolitas.",
+  "tts": "[loud, showing off, arrogant] Tranqui, linda: ese flaco no juega ni a las bolitas. [laughs]"
+ },
+ {
+  "file": "dario_lucirse_5",
+  "cat": "lucirse",
+  "text": "Fijate, corazón: el mejor de la playa. Y es tuyo.",
+  "tts": "[loud, showing off, arrogant] Fijate, corazón: el mejor de la playa. Y es tuyo. [laughs]"
+ },
+ {
+  "file": "dario_susurro_1",
+  "cat": "susurro",
+  "text": "¿Viste cómo tiene el ojete esta piba? No mires, ¿eh?",
+  "tts": "[whispering, sleazy, lecherous] ¿Viste cómo tiene el ojete esta piba? No mires, ¿eh? [creepy chuckle]"
+ },
+ {
+  "file": "dario_susurro_2",
+  "cat": "susurro",
+  "text": "Shh... ¿Viste qué lomo? Esta noche cae, viste.",
+  "tts": "[whispering, sleazy, lecherous] Shh... ¿Viste qué lomo? Esta noche cae, viste. [creepy chuckle]"
+ },
+ {
+  "file": "dario_susurro_3",
+  "cat": "susurro",
+  "text": "Entre nos: con esa bikini Darío no se concentra.",
+  "tts": "[whispering, sleazy, lecherous] Entre nos: con esa bikini Darío no se concentra. [creepy chuckle]"
+ },
+ {
+  "file": "dario_susurro_4",
+  "cat": "susurro",
+  "text": "Despacito, che... ¿Viste cómo me mira? Está loca.",
+  "tts": "[whispering, sleazy, lecherous] Despacito, che... ¿Viste cómo me mira? Está loca. [creepy chuckle]"
+ },
+ {
+  "file": "dario_susurro_5",
+  "cat": "susurro",
+  "text": "No digas nada, pero esta piba me tiene a mil.",
+  "tts": "[whispering, sleazy, lecherous] No digas nada, pero esta piba me tiene a mil. [creepy chuckle]"
+ },
+ {
+  "file": "dario_susurro_6",
+  "cat": "susurro",
+  "text": "Acercate... ¿Viste ese culito? Lo vio Darío primero.",
+  "tts": "[whispering, sleazy, lecherous] Acercate... ¿Viste ese culito? Lo vio Darío primero. [creepy chuckle]"
  }
 ]
