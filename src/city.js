@@ -104,13 +104,36 @@ function building(b,f,o){
   }
 }
 
+/**
+ * Árbol urbano. El 44 % son pinos piñoneros (Pinus pinea), muy comunes en
+ * Castelldefels: tronco alto, inclinado y desnudo, y copa plana en parasol.
+ * El resto son árboles de calle de copa redondeada (plátanos, tipuanas).
+ */
 function tree(b,x,z,h,rng){
-  b.cyl(0x976440,x,h*.32,z,.18,h*.66,.106,6)
   const pine=rng()<.44
-  const colors=pine?[0x467c4b,0x296846,0x568b44]:[0x97b849,0x7eaa49,0x6da843]
-  for(let j=0;j<4;j++){
-    const a=j*2.1,d=j===3?0:h*.2
-    b.oval(colors[j%3],x+d*Math.cos(a),h*(j===3?.89:.73),z+d*Math.sin(a),h*.29,h*(pine?.17:.32),h*.28,a,.12,.08)
+  if(pine){
+    const lx=(rng()-.5)*h*.22,lz=(rng()-.5)*h*.22,top=[x+lx,h*.78,z+lz]
+    b.pole(0x8a5a3c,[x,0,z],top,.2,.13,7)
+    for(const k of [0,1,2]){
+      const a=rng()*TAU,end=[top[0]+Math.cos(a)*h*.18,top[1]+h*.07,top[2]+Math.sin(a)*h*.18]
+      b.pole(0x7a4f35,top,end,.08,.05,5)
+    }
+    const greens=[0x3f6e3c,0x4a7a3f,0x355f36,0x56843f]
+    for(let j=0;j<9;j++){
+      const a=j*2.4+rng()*.5,d=j?h*(.12+rng()*.2):0
+      b.oval(greens[j%4],top[0]+d*Math.cos(a),top[1]+h*(.1+rng()*.06)-d*.15,top[2]+d*Math.sin(a),h*(.17+rng()*.06),h*.07,h*(.16+rng()*.06),a,0,0,1)
+    }
+    return
+  }
+  b.pole(0x8f6a4b,[x,0,z],[x,h*.45,z],.17,.13,6)
+  for(const k of [0,1,2]){
+    const a=k*2.1+rng(),end=[x+Math.cos(a)*h*.16,h*.62,z+Math.sin(a)*h*.16]
+    b.pole(0x86624a,[x,h*.42,z],end,.08,.05,5)
+  }
+  const greens=[0x7ea648,0x6d9a43,0x8fb24f,0x5f8f3e]
+  for(let j=0;j<7;j++){
+    const a=j*2.4+rng()*.4,d=j?h*(.14+rng()*.1):0,y=h*(.7+(j%3)*.06+rng()*.05)
+    b.oval(greens[(j+Math.floor(rng()*2))%4],x+d*Math.cos(a),y,z+d*Math.sin(a),h*(.17+rng()*.05),h*(.15+rng()*.05),h*(.17+rng()*.05),a,.1,.05,1)
   }
 }
 function strip(b,a,d,w,c,h,off=0){
