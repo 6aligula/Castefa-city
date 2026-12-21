@@ -82,8 +82,14 @@ export function populate(scene,geo,solids){
     scene.add(car)
     traffic.push({car})
   }
-  let lastX=Infinity,lastZ=Infinity
-  const update=(time,focus,active)=>{
+  let lastX=Infinity,lastZ=Infinity,lastTime=null
+  /**
+   * @param {(x:number,z:number,yaw:number)=>boolean} [blocked] si un coche del
+   *   tráfico debe parar porque tiene algo delante (el jugador o su coche)
+   */
+  const update=(time,focus,active,blocked=()=>false)=>{
+    const dt=lastTime===null?0:Math.max(0,Math.min(.1,time-lastTime))
+    lastTime=time
     for(const {g,x,z,walk,speed,start,sea} of crowd){
       g.visible=Math.abs(focus.x-x)<112&&Math.abs(focus.z-z)<95
       if(!g.visible)continue
@@ -124,7 +130,10 @@ export function populate(scene,geo,solids){
       paths.sort((a,b)=>a.d-b.d)
       residents.forEach((v,i)=>{v.path=paths[i]?.path;v.g.visible=!!v.path})
       const close=links.filter(l=>dist(l,focus)<155).sort((a,b)=>dist(a,focus)-dist(b,focus))
-      traffic.forEach((v,i)=>{v.link=close[i];v.car.visible=!!v.link})
+      traffic.forEach((v,i)=>{
+        if(v.link!==close[i])v.u=i*.249
+        v.link=close[i];v.car.visible=!!v.link
+      })
     }
     for(const {g,path,speed} of residents){
       if(!path)continue
@@ -136,17 +145,25 @@ export function populate(scene,geo,solids){
       g.rotation.y=angle+(t>1?Math.PI:0)
       g.userData.animate(time,speed,'walk')
     }
-    traffic.forEach(({car,link:l},i)=>{
+    traffic.forEach((v,i)=>{
+      const {car,link:l}=v
       if(!l)return
-      const t=(time*(4+i%4)/l.len+i*.249)%1
-      const x=mix(l.x,l.X,t)-Math.cos(l.a)*1.21,z=mix(l.z,l.Z,t)+Math.sin(l.a)*1.21
-      car.visible=!active&&Math.hypot(focus.x-x,focus.z-z)>3&&!solids.blocked(x,z,.92)
+      const speed=4+i%4,at=t=>[mix(l.x,l.X,t)-Math.cos(l.a)*1.21,mix(l.z,l.Z,t)+Math.sin(l.a)*1.21]
+      // Avanza solo si no tiene a nadie delante: frena ante el jugador o su coche.
+      const [x0,z0]=at(v.u)
+      const ahead=!active&&blocked(x0+Math.sin(l.a)*2.4,z0+Math.cos(l.a)*2.4,l.a)
+      v.v=ahead?0:Math.min(speed,(v.v??speed)+dt*3)
+      v.u=(v.u+dt*v.v/l.len)%1
+      const [x,z]=at(v.u)
+      car.visible=!active&&!solids.blocked(x,z,.92)
       if(!car.visible)return
       car.position.set(x,.034,z);car.rotation.y=l.a
-      car.userData.animate(time,4+i%4,0)
+      car.userData.animate(time,v.v,0)
     })
   }
   // Quienes están de pie o sentados; ni los que nadan ni los que duermen en la toalla.
+  /** Coches del tráfico a la vista: obstáculos para el descapotable. */
+  update.cars=()=>traffic.filter(v=>v.link&&v.car.visible).map(v=>v.car)
   update.people=[...crowd,...residents,...bathers.filter(b=>b.kind==='sit')].map(v=>v.g).concat(teams.flatMap(t=>t.players))
   return update
 }

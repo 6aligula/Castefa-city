@@ -69,6 +69,8 @@ fila. Cada fila dice cómo se comprueba:
 | F-COC-01 | E junto al coche: subir; W acelera (km/h > 8) | nav |
 | F-COC-02 | Espacio frena hasta parar; E baja del coche | nav |
 | F-COC-03 | La carrocería cabecea al frenar y se inclina en las curvas | visual |
+| F-COC-04 | El coche choca con el tráfico y rebota; el tráfico para si tiene delante el descapotable o al jugador a pie | unit `physics.test.js` |
+| F-COC-05 | Atropellos: a más de 2 m/s el coche tumba a quien pilla (se levanta y sigue; Darío sangra); más despacio, la persona lo para | unit `bat.test.js` |
 | F-CAM-01 | Arrastrar gira la cámara; la rueda cambia la distancia; los edificios no la atraviesan | visual |
 
 ## Vóley

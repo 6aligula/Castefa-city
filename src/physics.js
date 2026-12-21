@@ -184,6 +184,33 @@ export function stepCar(s, input, dt, canPlace) {
   return {impact, accel: dt > 0 ? (s.v - v0) / dt : 0, lateral: s.v * yawRate}
 }
 
+/**
+ * Huella de un coche en planta: tres círculos a lo largo del eje (el mismo
+ * molde para el descapotable y para el tráfico).
+ */
+export const CAR_BODY = {offsets: [-1.17, 0, 1.17], radius: .93}
+
+/**
+ * Distancia de un punto a la carrocería de un coche (0 o menos: dentro).
+ * @param {number} x posición del coche
+ * @param {number} z
+ * @param {number} yaw rumbo del coche, rad
+ * @param {number} px punto
+ * @param {number} pz
+ */
+export function carGap(x, z, yaw, px, pz) {
+  const dx = Math.sin(yaw), dz = Math.cos(yaw)
+  let gap = Infinity
+  for (const u of CAR_BODY.offsets) gap = Math.min(gap, Math.hypot(px - x - u * dx, pz - z - u * dz))
+  return gap - CAR_BODY.radius
+}
+
+/** Si dos coches se tocan. Cada uno, {x, z, yaw}. */
+export function carsTouch(a, b) {
+  const dx = Math.sin(b.yaw), dz = Math.cos(b.yaw)
+  return CAR_BODY.offsets.some(u => carGap(a.x, a.z, a.yaw, b.x + u * dx, b.z + u * dz) < CAR_BODY.radius)
+}
+
 /** Fases de una caída, s: vuelo, tumbado y levantarse. */
 export const TUMBLE={flight:.5,lying:2.3,up:3}
 /**

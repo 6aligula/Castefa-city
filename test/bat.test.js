@@ -187,3 +187,14 @@ test('La motosierra le arranca un brazo a Darío en cada tajo, desde el primero'
   dario.strike(player,'saw');run(1.5)
   assert.equal(dario.state.lost,2);assert.equal(heard[0],'golpe','sin brazos, protesta como siempre')
 })
+
+test('F-COC-05 Un atropello tumba a la persona lejos del coche y se levanta',()=>{
+  const {people:[near],bat,run}=street()
+  const car=new T.Vector3(0,0,-1)
+  bat.knock(near,car)
+  assert.ok(bat.isDown(near))
+  run(.6)
+  assert.ok(near.position.z>1.8+1,'sale despedida hacia delante del coche')
+  run(TUMBLE.up+6)
+  assert.ok(!bat.isDown(near))
+})

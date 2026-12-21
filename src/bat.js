@@ -98,8 +98,9 @@ export function createBat(player,{people,solids,sound,special}){
     sound(tool==='saw'?'saw':'swing')
     return true
   }
-  function knock(g){
-    const a=angleTo(at,g.position),from=g.position.clone()
+  /** Tumba a alguien empujándolo desde `source` (el jugador, o el coche que lo atropella). */
+  function knock(g,source=at){
+    const a=angleTo(source,g.position),from=g.position.clone()
     let far=1.9
     while(far>0&&solids.blocked(from.x+Math.sin(a)*far,from.z+Math.cos(a)*far,.3))far-=.3
     far=Math.max(0,far)
@@ -176,5 +177,5 @@ export function createBat(player,{people,solids,sound,special}){
     saw.rotation.set(mix(.8,1.25,k)+.025*Math.sin(time*83),.018*Math.sin(time*61),0)
     for(const [g,v] of down)fall(g,v,dt,time)
   }
-  return {state,swing,restore,update,bat,saw,isDown:g=>down.has(g)}
+  return {state,swing,restore,update,knock,bat,saw,isDown:g=>down.has(g)}
 }

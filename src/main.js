@@ -36,7 +36,7 @@ import {createSound} from './sound.js'
 import {createRadar} from './radar.js'
 import {Solids, parseGeo, dist, shore, walkZ, waterDepth, WADE, bounds, spawn, courts, nearestCourt, parkCar, segmentDistance, roadWidth} from './geography.js'
 import {clamp} from './shapes.js'
-import {createWalker,resetWalker,stepWalker,createCarState,stepCar,SURFACES} from './physics.js'
+import {createWalker,resetWalker,stepWalker,createCarState,stepCar,SURFACES,carGap,carsTouch} from './physics.js'
 import {createFollowCamera} from './camera.js'
 import {createWake} from './wake.js'
 import {createInput} from './input.js'
@@ -293,14 +293,35 @@ async function start(){
     p.y=walker.lift+(p.z>walkZ(p.x)+2.5?.012:.036)-waterDepth(p.x,p.z)
     player.userData.animate(time,pace,bat.state.swing?bat.state.tool:walker.lift?'jump':dario.state.throwing?'hit':pace>5?'run':pace>.05?'walk':'idle',{accel:ev.accel,turn,landed:ev.landed,swing:bat.state.progress,low:bat.state.low})
   }
+  /** Velocidad mínima para atropellar a alguien, m/s; más despacio, la persona para el coche. */
+  const RUN_OVER=2
   /** Coche: modelo de bicicleta con motor, frenos y resistencias (physics.js). */
   function drive(dt,x,z){
     const brake=input.keys.has('Space')
+    const others=life.cars(),hit=new Set()
+    const standing=[...life.people,dario.person].filter(g=>g.visible&&!bat.isDown(g)&&g.rotation.x>-1)
     const ev=stepCar(carState,{throttle:-z,steer:-x,brake},dt,(nx,nz,a)=>{
       const dx=Math.sin(a),dz=Math.cos(a)
-      return [-1.17,0,1.17].every(u=>allowed(nx+u*dx,nz+u*dz,.93))
+      if(![-1.17,0,1.17].every(u=>allowed(nx+u*dx,nz+u*dz,.93)))return false
+      // Tráfico: choca, salvo para salir si ya estaban encima (al aparecer uno).
+      const me={x:nx,z:nz,yaw:a},now={x:car.position.x,z:car.position.z,yaw:carState.yaw}
+      for(const o of others){
+        const it={x:o.position.x,z:o.position.z,yaw:o.rotation.y}
+        if(carsTouch(me,it)&&!carsTouch(now,it))return false
+      }
+      for(const g of standing){
+        if(hit.has(g)||carGap(nx,nz,a,g.position.x,g.position.z)>.3)continue
+        if(Math.abs(carState.v)<RUN_OVER)return false
+        hit.add(g)
+      }
+      return true
     })
     car.rotation.y=carState.yaw
+    for(const g of hit){
+      if(g===dario.person?!dario.strike(car.position,'bat'):(bat.knock(g,car.position),false))continue
+      carState.v*=.8
+      sound.play('bat')
+    }
     if(ev.impact>4)sound.play('click')
     if(!input.dragging&&lookTimeout<=0)yaw=lerpAngle(yaw,car.rotation.y,1-Math.exp(-dt*5.4))
     pace=Math.abs(carState.v)
@@ -386,7 +407,8 @@ async function start(){
     tracks(time,dt,player,pace,mode==='walk')
     wake(time,dt,player.position,mode==='walk'?waterDepth(player.position.x,player.position.z):0,pace)
     bat.restore()
-    life(time,pos,game.active?selected:null)
+    // El tráfico para si tiene delante el descapotable o al jugador a pie.
+    life(time,pos,game.active?selected:null,(x,z)=>carGap(car.position.x,car.position.z,carState.yaw,x,z)<.6||!driving()&&Math.hypot(player.position.x-x,player.position.z-z)<1.3)
     dario.update(dt,{time,player:player.position,yaw,driving:driving(),match:game,court:selected})
     bat.update(dt,time,canWalk)
     sound.update(dt,{time,speed:pace,beach:clamp((pos.z+40)/80,0,1),driving:driving(),paused:false,saw:bat.state.held==='saw'?(bat.state.swing>0?2:1):0})

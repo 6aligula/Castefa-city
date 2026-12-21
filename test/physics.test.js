@@ -5,7 +5,7 @@
  */
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {createWalker,stepWalker,WALKER,SURFACES,GRAVITY,createCarState,stepCar,CAR} from '../src/physics.js'
+import {createWalker,stepWalker,WALKER,SURFACES,GRAVITY,createCarState,stepCar,CAR,carGap,carsTouch} from '../src/physics.js'
 
 const open={canMove:()=>true}
 const run=(s,input,seconds,env=open,dt=1/60)=>{
@@ -112,4 +112,17 @@ test('F-FIS-10 En el mar el agua frena y el cuerpo se hunde con la profundidad',
   run(dry,{x:1,z:0},2,{...open,surface:()=>SURFACES.sand})
   run(wet,{x:1,z:0},2,{...open,surface:()=>SURFACES.water})
   assert.ok(wet.vx<dry.vx*.6)
+})
+
+test('F-COC-04 La carrocería choca con otro coche y con una persona delante',()=>{
+  const a={x:0,z:0,yaw:0}
+  assert.ok(carsTouch(a,{x:0,z:4.1,yaw:0}),'uno detrás de otro, pegados')
+  assert.ok(!carsTouch(a,{x:0,z:4.4,yaw:0}),'con hueco')
+  assert.ok(carsTouch(a,{x:1.7,z:0,yaw:Math.PI}),'de lado')
+  assert.ok(carGap(0,0,0,0,2.3)<.3,'persona delante del parachoques')
+  assert.ok(carGap(0,0,Math.PI/2,0,2.3)>1,'girado, ya no la toca')
+  // El coche no atraviesa a otro parado delante.
+  const s=createCarState({x:0,y:0,z:0},0)
+  for(let t=0;t<4;t+=1/60)stepCar(s,{throttle:1,steer:0,brake:false},1/60,(x,z,yaw)=>!carsTouch({x,z,yaw},{x:0,z:12,yaw:0}))
+  assert.ok(s.pos.z<12-4.2,'se queda detrás')
 })
