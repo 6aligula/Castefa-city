@@ -407,8 +407,8 @@ async function start(){
     tracks(time,dt,player,pace,mode==='walk')
     wake(time,dt,player.position,mode==='walk'?waterDepth(player.position.x,player.position.z):0,pace)
     bat.restore()
-    // El tráfico para si tiene delante el descapotable o al jugador a pie.
-    life(time,pos,game.active?selected:null,(x,z)=>carGap(car.position.x,car.position.z,carState.yaw,x,z)<.6||!driving()&&Math.hypot(player.position.x-x,player.position.z-z)<1.3)
+    // El tráfico y los peatones paran ante el descapotable y ante el jugador a pie.
+    life(time,pos,game.active?selected:null,{car:{x:car.position.x,z:car.position.z,yaw:carState.yaw},walker:driving()?null:player.position})
     dario.update(dt,{time,player:player.position,yaw,driving:driving(),match:game,court:selected})
     bat.update(dt,time,canWalk)
     sound.update(dt,{time,speed:pace,beach:clamp((pos.z+40)/80,0,1),driving:driving(),paused:false,saw:bat.state.held==='saw'?(bat.state.swing>0?2:1):0})

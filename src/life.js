@@ -7,6 +7,7 @@ import * as T from 'three'
 import {createPerson,createCar} from './actors.js'
 import {random,TAU,mix} from './shapes.js'
 import {walkZ,shore,duneZ,courts,dist,roadWidth,segmentDistance} from './geography.js'
+import {carGap} from './physics.js'
 
 /** Añade paseantes y tráfico. Devuelve la actualización por fotograma, con `people`: a quién alcanza el bate. */
 export function populate(scene,geo,solids){
@@ -83,13 +84,22 @@ export function populate(scene,geo,solids){
     traffic.push({car})
   }
   let lastX=Infinity,lastZ=Infinity,lastTime=null
+  /** Paciencia ante un atasco, s: el peatón se da la vuelta y el coche sigue. */
+  const PATIENCE={walker:2,car:5}
   /**
-   * @param {(x:number,z:number,yaw:number)=>boolean} [blocked] si un coche del
-   *   tráfico debe parar porque tiene algo delante (el jugador o su coche)
+   * @param {{car?:{x:number,z:number,yaw:number}, walker?:{x:number,z:number}|null}} [ego]
+   *   el descapotable del jugador y el jugador a pie (null si va en coche):
+   *   el tráfico y los peatones paran ante ellos
    */
-  const update=(time,focus,active,blocked=()=>false)=>{
+  const update=(time,focus,active,ego={})=>{
     const dt=lastTime===null?0:Math.max(0,Math.min(.1,time-lastTime))
     lastTime=time
+    const cars=traffic.filter(v=>v.link&&v.car.visible).map(({car:c})=>({x:c.position.x,z:c.position.z,yaw:c.rotation.y,c}))
+    if(ego.car)cars.push(ego.car)
+    /** Si hay un coche en (x,z), a menos de `gap` de su carrocería; `self`, el que pregunta. */
+    const carAt=(x,z,gap,self)=>cars.some(c=>c.c!==self&&carGap(c.x,c.z,c.yaw,x,z)<gap)
+    /** Si pasar de (x,z) a (X,Z) mete a un peatón en un coche (salir de uno siempre puede). */
+    const into=(x,z,X,Z)=>cars.some(c=>{const d=carGap(c.x,c.z,c.yaw,X,Z);return d<.45&&d<carGap(c.x,c.z,c.yaw,x,z)})
     for(const {g,x,z,walk,speed,start,sea} of crowd){
       g.visible=Math.abs(focus.x-x)<112&&Math.abs(focus.z-z)<95
       if(!g.visible)continue
@@ -135,23 +145,36 @@ export function populate(scene,geo,solids){
         v.link=close[i];v.car.visible=!!v.link
       })
     }
-    for(const {g,path,speed} of residents){
+    for(const v of residents){
+      const {g,path,speed}=v
       if(!path)continue
       const {p,q,angle,phase,len}=path
-      const t=(time*speed/len+2*phase)%2,u=1-Math.abs(1-t)
-      g.position.set(mix(p[0],q[0],u),.04,mix(p[1],q[1],u))
+      if(v.on!==path){v.on=path;v.t=(time*speed/len+2*phase)%2;v.wait=0}
+      // Avanza si no tiene un coche delante; si se cansa de esperar, da media vuelta.
+      const next=(v.t+dt*speed/len)%2,u=1-Math.abs(1-next),w0=1-Math.abs(1-v.t)
+      const stop=dt>0&&!active&&into(mix(p[0],q[0],w0),mix(p[1],q[1],w0),mix(p[0],q[0],u),mix(p[1],q[1],u))
+      if(!stop){v.t=next;v.wait=0}
+      else if((v.wait+=dt)>PATIENCE.walker){v.t=2-v.t;v.wait=0}
+      const t=v.t,w=1-Math.abs(1-t)
+      g.position.set(mix(p[0],q[0],w),.04,mix(p[1],q[1],w))
       g.visible=!active&&dist(g.position,focus)<83
       if(!g.visible)continue
       g.rotation.y=angle+(t>1?Math.PI:0)
-      g.userData.animate(time,speed,'walk')
+      g.userData.animate(time,stop?0:speed,stop?'idle':'walk')
     }
+    const walkers=[...residents.filter(v=>v.path&&v.g.visible).map(v=>v.g.position),...(ego.walker?[ego.walker]:[])]
     traffic.forEach((v,i)=>{
       const {car,link:l}=v
       if(!l)return
       const speed=4+i%4,at=t=>[mix(l.x,l.X,t)-Math.cos(l.a)*1.21,mix(l.z,l.Z,t)+Math.sin(l.a)*1.21]
-      // Avanza solo si no tiene a nadie delante: frena ante el jugador o su coche.
-      const [x0,z0]=at(v.u)
-      const ahead=!active&&blocked(x0+Math.sin(l.a)*2.4,z0+Math.cos(l.a)*2.4,l.a)
+      // Frena si tiene delante otro coche (también el del jugador) o a alguien
+      // andando. Ante otro coche que no se aparta, al rato sigue (atascos en cruces).
+      const [x0,z0]=at(v.u),ax=x0+Math.sin(l.a)*2.4,az=z0+Math.cos(l.a)*2.4
+      const person=walkers.some(w=>Math.hypot(w.x-ax,w.z-az)<1.3)
+      const player=ego.car&&carGap(ego.car.x,ego.car.z,ego.car.yaw,ax,az)<.6
+      const other=carAt(ax,az,.6,car)
+      v.wait=other&&!player&&!person?(v.wait||0)+dt:0
+      const ahead=!active&&(person||player||other&&v.wait<PATIENCE.car)
       v.v=ahead?0:Math.min(speed,(v.v??speed)+dt*3)
       v.u=(v.u+dt*v.v/l.len)%1
       const [x,z]=at(v.u)
@@ -161,9 +184,9 @@ export function populate(scene,geo,solids){
       car.userData.animate(time,v.v,0)
     })
   }
-  // Quienes están de pie o sentados; ni los que nadan ni los que duermen en la toalla.
   /** Coches del tráfico a la vista: obstáculos para el descapotable. */
   update.cars=()=>traffic.filter(v=>v.link&&v.car.visible).map(v=>v.car)
+  // Quienes están de pie o sentados; ni los que nadan ni los que duermen en la toalla.
   update.people=[...crowd,...residents,...bathers.filter(b=>b.kind==='sit')].map(v=>v.g).concat(teams.flatMap(t=>t.players))
   return update
 }
