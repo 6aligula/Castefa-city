@@ -39,7 +39,7 @@ export function createClub(scene){
     add(i,x,z,(rng()-.5)*2.4+(i%2?Math.PI:0),'dance')
   }
   // En la barra, de cara a ella (al oeste), con la nariz en la harina.
-  for(let i=0;i<4;i++)add(12+i,bar+.75,-.8+i*1.1+.05,-Math.PI/2,'sniff')
+  for(let i=0;i<4;i++)add(12+i,bar+.75,.4+i*1.1,-Math.PI/2,'sniff')
   const update=(time,focus)=>{
     const near=Math.abs(focus.x+5)<70&&Math.abs(focus.z-1)<60
     for(const {g,action,phase} of people){

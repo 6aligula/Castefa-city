@@ -12,6 +12,8 @@ import {log,palm} from '../props.js'
 
 /** Sala de baile del interior: x −10,5…0,45, z −2…5 (donde bailan los de club.js). */
 export const DANCE_HALL={x0:-10.3,x1:.2,z0:-1.6,z1:4.4,bar:-9.75}
+/** Puerta de la sala, en la fachada oeste (la que da a la arena): centro y anchura, m. */
+export const DANCE_DOOR={x:-13.5,z:-1.1,width:1.8}
 
 // Herringbone grey stone with the back-lit serif lettering of the street entrance.
 function streetFace(){
@@ -55,7 +57,10 @@ function danceHall(group,b){
   const {x0,x1,z0,bar}=DANCE_HALL,glow=new Batch(),cx=(x0+x1)/2
   b.box(0x17141c,-5,4.32,1.5,11,.06,7)                          // ceiling
   b.box(0x241c2c,-5,2.2,-1.98,11,4.4,.04)                       // back wall
-  for(const x of [-10.48,.43])b.box(0x241c2c,x,2.2,1.5,.04,4.4,7)
+  b.box(0x241c2c,-10.48,2.2,2.4,.04,4.4,5.2)
+  b.box(0x241c2c,-10.48,3.45,-1.1,.04,1.9,1.8)
+  b.box(0x241c2c,.43,2.2,1.5,.04,4.4,7)
+  entrance(group,b,glow)
   b.box(0x111014,-5,.01,1.5,11,.02,7)
   const tiles=[0xff2d6f,0x2de2ff,0xffd02d,0x8a3dff,0x37ff8b]
   for(let i=0;i<9;i++)for(let k=0;k<6;k++){
@@ -74,19 +79,30 @@ function danceHall(group,b){
   glow.box(0x2de2ff,-2.1,1.0,-.99,2.3,.06,.01)
   for(const x of [-2.7,-1.5])b.cyl(0x2a2a2a,x,1.22,-1.35,.2,.03,.2,14)
   // Bar along the west wall, with flour.
-  b.box(0x4a3426,bar,.55,1.4,.7,1.1,5.4)
-  b.box(0xd9c6a2,bar,1.13,1.4,.86,.06,5.6)
-  glow.box(0xff9a3d,bar+.36,.1,1.4,.01,.05,5.4)
-  for(let z=-.8;z<=3.6;z+=1.1){
+  b.box(0x4a3426,bar,.55,2.1,.7,1.1,4)
+  b.box(0xd9c6a2,bar,1.13,2.1,.86,.06,4.2)
+  glow.box(0xff9a3d,bar+.36,.1,2.1,.01,.05,4)
+  for(let z=.35;z<=3.7;z+=1.1){
     b.oval(0xf6f4ee,bar+.18,1.18,z,.11,.04,.11,0,0,0,1)          // heap of white flour
     b.box(0xf3f1ea,bar+.05,1.165,z+.3,.03,.004,.22)             // a line of it
   }
-  for(const [x,z] of [[-9.95,4.45],[-9.3,4.55],[-9.85,-1.65]]){
+  for(const [x,z] of [[-9.95,4.45],[-9.3,4.55],[-8.7,4.5]]){
     b.oval(0xf1ede2,x,.42,z,.28,.42,.2,0,0,0,1)                  // flour sacks
     serif(group,'HARINA',x,.52,z+.205,.42,.12,0,'#3a2a1a')
     serif(group,'pan blanco',x,.38,z+.205,.36,.07,0,'#7a1e1e')
   }
   glow.mesh(group,new T.MeshBasicMaterial({vertexColors:true}),false,false)
+}
+
+// Entrance on the west front: door frame, an open leaf, a step mat and a neon sign.
+function entrance(group,b,glow){
+  const {x,z,width:w}=DANCE_DOOR,frame=0x1d2022
+  for(const s of [-1,1])b.box(frame,x-.04,1.3,z+s*(w/2+.06),.14,2.6,.12)
+  b.box(frame,x-.04,2.64,z,.14,.12,w+.24)
+  b.box(0x3a2a22,x-.08,1.25,z-w/2-.55,.05,2.5,.9)                   // door leaf, open against the wall
+  b.box(0x2a2a2a,x-.6,.012,z,1,.02,w-.2)                             // mat
+  glow.box(0xff2d6f,x-.06,3.05,z,.02,.08,1.7)
+  serif(group,'DISCO',x-.08,3.3,z,1.6,.42,-Math.PI/2,'#ff5c9a')
 }
 
 /*
@@ -103,7 +119,11 @@ export function pendulo(group,b,solids,rng){
   const glass=new Batch(), H=.55
   // Hall, hollow behind the glazed dining room: the dance hall (club.js).
   b.box(charcoal,-4,2.3,-6.5,19,4.6,9)
-  b.box(charcoal,-12,2.3,1.5,3,4.6,7)
+  // West block with the entrance passage (DANCE_DOOR) from the sand.
+  b.box(charcoal,-12,2.3,2.4,3,4.6,5.2)
+  b.box(charcoal,-12,3.6,-1.1,3,2,1.8)
+  b.box(0x2a2230,-12,2.58,-1.1,3,.04,1.8)                        // passage ceiling
+  b.box(0x111014,-12,.01,-1.1,3,.02,1.8)
   b.box(charcoal,2.975,2.3,1.5,5.05,4.6,7)
   danceHall(group,b)
   b.box(coping,-4,4.66,-3,19.3,.16,16.3)
@@ -203,7 +223,13 @@ export function pendulo(group,b,solids,rng){
   }
   glass.mesh(group,new T.MeshLambertMaterial({color:0xd5ecef,transparent:true,opacity:.26,depthWrite:false,side:T.DoubleSide}),false,false)
   for(const [x,z] of [[-17,9.5],[-18.5,4],[-28,9],[9,3.5]])palm(b,x,z,7+rng()*3,rng)
-  solids.box(-4,-3,19.4,16.4,0,5)
+  // Hall, hollow: back, side blocks, glazing, the passage and the furniture inside.
+  solids.box(-4,-6.6,19.4,9.2,0,5)
+  solids.box(-12.075,2.5,3.25,5.4,0,5)
+  solids.box(3.075,1.6,5.25,7.2,0,5)
+  solids.box(-5,5.08,10.9,.25,0,5)
+  solids.box(-9.75,2.1,.75,4,0,1.2,'bar')
+  solids.box(-2.1,-1.35,2.4,.7,0,1.2,'bar')
   solids.box(-4.25,8.75,20.2,7.3,0,1.2)
   solids.box(10.5,8.5,9.6,.15,0,1.1,'rail')
   solids.box(10.5,10.8,9.6,.15,0,1.1,'rail')

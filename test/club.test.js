@@ -25,3 +25,25 @@ test('F-MUN-22 Dentro de El Péndulo bailan jubilados, casi todos calvos, y en l
   club(4,{x:500,z:-900})
   assert.ok(club.people.every(g=>!g.visible),'lejos no se dibujan')
 })
+
+test('F-MUN-22 Se entra a pie en El Péndulo por la puerta de la fachada oeste',async()=>{
+  // Lienzo de mentira: los rótulos se pintan en un canvas que en Node no existe.
+  const ctx=new Proxy({},{get:()=>()=>{},set:()=>true})
+  globalThis.document??={createElement:()=>({getContext:()=>ctx})}
+  const {pendulo,DANCE_DOOR}=await import('../src/places/pendulo.js')
+  const {Batch,random}=await import('../src/shapes.js')
+  const {Solids}=await import('../src/geography.js')
+  const solids=new Solids()
+  pendulo(new T.Group(),new Batch(),solids,random(3))
+  const free=(x,z)=>!solids.blocked(x,z,.28)
+  // Desde la arena, al oeste, por el pasillo hasta la pista.
+  const path=[[-17,DANCE_DOOR.z],[-9,DANCE_DOOR.z],[-5,1.5]]
+  for(let i=1;i<path.length;i++){
+    const [a,b]=[path[i-1],path[i]]
+    for(let t=0;t<=1;t+=.02)assert.ok(free(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t),`bloqueado en ${a}→${b} (${t.toFixed(2)})`)
+  }
+  // Las paredes siguen cerrando: ni por el cristal ni por la fachada oeste fuera de la puerta.
+  assert.ok(!free(-5,5.08),'el cristal')
+  assert.ok(!free(-13.5,2),'la pared oeste')
+  assert.ok(!free(-9.75,2),'la barra')
+})
