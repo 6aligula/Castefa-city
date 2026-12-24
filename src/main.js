@@ -94,7 +94,7 @@ async function start(){
   const beach=buildBeach(scene,solids)
   const city=buildCity(scene,geo,levels,solids)
   addLandmarks(scene,solids)
-  const life=populate(scene,geo,solids),club=createClub(scene),tracks=makeTracks(scene),wake=createWake(scene)
+  const life=populate(scene,geo,solids),club=createClub(scene,solids),tracks=makeTracks(scene),wake=createWake(scene)
   // ?escena=espera|chica fija la escena de Darío (útil para probar); si no, cada llegada, a suertes.
   const forced=new URLSearchParams(location.search).get('escena')
   const dario=createDario(scene,solids,{pickScene:()=>['espera','chica'].includes(forced)?forced:Math.random()<.5?'chica':'espera'}),speech=createSpeech($('bubble'),camera)
@@ -456,7 +456,13 @@ async function start(){
     wake(time,dt,player.position,mode==='walk'?waterDepth(player.position.x,player.position.z):0,pace)
     bat.restore();loader.restore()
     // El tráfico y los peatones paran ante el descapotable y ante el jugador a pie.
-    club(time,pos)
+    // La banda de la discoteca: cada puñetazo empuja al jugador.
+    for(const from of club(time,pos,{dt,player:driving()?null:player.position,isDown:bat.isDown})){
+      const a=Math.atan2(player.position.x-from.x,player.position.z-from.z)
+      walker.vx+=Math.sin(a)*4.5;walker.vz+=Math.cos(a)*4.5
+      sound.play('hit')
+      if(club.gang.punches===1)note('¡Los jubilados de la discoteca van a por ti!',2600)
+    }
     life(time,pos,game.active?selected:null,{car:{x:car.position.x,z:car.position.z,yaw:carState.yaw},walker:driving()?null:player.position})
     dario.update(dt,{time,player:player.position,yaw,driving:driving(),match:game,court:selected})
     loader.update(dt,time,mode==='tractor'?tractorState.v:0)

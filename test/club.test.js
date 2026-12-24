@@ -64,3 +64,34 @@ test('F-MUN-22 En la discoteca suena reguetón: dembow a 95 ppm, más fuerte y c
   assert.ok(door.level>.3&&door.level<1&&door.open<1,'desde la puerta, más bajo y tapado')
   assert.equal(far.level,0,'en la otra punta no se oye')
 })
+
+test('F-MUN-23 La banda de la discoteca ataca a quien entra, lo persigue fuera y luego vuelve a bailar',async()=>{
+  const ctx=new Proxy({},{get:()=>()=>{},set:()=>true})
+  globalThis.document??={createElement:()=>({getContext:()=>ctx})}
+  const {pendulo}=await import('../src/places/pendulo.js')
+  const {Batch,random}=await import('../src/shapes.js')
+  const {Solids}=await import('../src/geography.js')
+  const {GANG,CHASE,inHall}=await import('../src/club.js')
+  const solids=new Solids()
+  pendulo(new T.Group(),new Batch(),solids,random(3))
+  const club=createClub(new T.Scene(),solids),gang=club.people.slice(0,GANG),homes=gang.map(g=>g.position.clone())
+  const player={x:-3,z:20}
+  let t=0,hits=0
+  const run=(s,move=()=>{})=>{for(let k=0;k<s*30;k++){t+=1/30;move(1/30);hits+=club(t,player,{dt:1/30,player}).length}}
+  run(3)
+  assert.equal(hits,0,'fuera, nadie se mete contigo')
+  assert.ok(gang.every((g,i)=>g.position.distanceTo(homes[i])<1e-6),'siguen bailando')
+  // Entra por la puerta de la playa y se queda quieto en la pista.
+  run(14,dt=>{if(player.z>1){player.z-=2*dt}})
+  assert.ok(inHall(player)&&club.gang.angry)
+  assert.ok(hits>0,'le pegan')
+  assert.ok(gang.filter(g=>Math.hypot(g.position.x-player.x,g.position.z-player.z)<CHASE.punch+.3).length>=2,'lo rodean')
+  // Sale corriendo a la arena: lo siguen fuera.
+  run(8,dt=>{if(player.z<14)player.z+=3*dt})
+  assert.ok(gang.filter(g=>!inHall(g.position)).length>=3,'salen detrás de él')
+  // Se va lejos: vuelven a su sitio a bailar.
+  player.z=80
+  run(60)
+  assert.equal(club.gang.angry,false)
+  assert.ok(gang.every((g,i)=>g.position.distanceTo(homes[i])<1e-6),'cada uno en su sitio')
+})
