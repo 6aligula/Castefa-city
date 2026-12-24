@@ -174,6 +174,11 @@ export function createSound() {
         note('noise', 1200, 150, .5, .5)
         note('triangle', 300, 110, 1.1, .16, .08, 0, .05)
         break
+      case 'orbita':
+        // Te atrapa: zumbido grave que sube, como un tirón de gravedad.
+        note('sine', 55, 220, 1.2, .4, 0, 0, .3)
+        note('noise', 300, 2400, 1, .25, .1, 0, .4)
+        break
       case 'bat':
         note('triangle', 520, 150, 0.12, 0.5)
         note('sine', 150, 52, 0.22, 0.5)

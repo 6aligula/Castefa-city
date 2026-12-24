@@ -71,6 +71,7 @@ fila. Cada fila dice cómo se comprueba:
 | F-ARM-01 | H o el botón «Punzón»: punzón de cocina en la mano. Cada pinchazo hace sangrar a la persona más cercana (hasta 2,2 m) sin tumbarla; al quinto (`STABS`) se muere, cae y se queda tirada. Los muertos reviven cuando el jugador se aleja más de 120 m (`REVIVE`). Vale también con los de la discoteca | unit `bat.test.js` |
 | F-ARM-02 | Todos sangran como Darío (`blood.js`, hasta 30 personas con sangre propia): el bate los tumba y, del cuarto batazo en adelante, les arranca un brazo; la motosierra, uno en cada tajo | unit `bat.test.js` |
 | F-ARM-03 | Darío también se muere con cinco pinchazos (`DARIO_STABS`): los primeros le hacen sangrar y protestar sin tumbarlo; al quinto cae, se queda callado en el suelo y revive en su sitio cuando el jugador se aleja más de 70 m | unit `bat.test.js` |
+| F-CAB-01 | El Cabezón: ser negro azabache con una cabeza enorme (×4,2), ojos que brillan y un anillo de luz girando, que pasea por la arena al este de El Péndulo (X 40–150) y se acerca despacio si te ve. A menos de 14 m te arrastra hacia él (velocidad 30/d, hasta 6,8 m/s: andando no te escapas a 5 m, corriendo sí); a menos de 2,6 m te atrapa y flotas en órbita alrededor de su cabeza 6 s, hasta que te escupe lejos. En un vehículo no le afecta | unit `cabezon.test.js` |
 | F-COC-01 | E junto al coche: subir; W acelera (km/h > 8) | nav |
 | F-COC-02 | Espacio frena hasta parar; E baja del coche | nav |
 | F-COC-03 | La carrocería cabecea al frenar y se inclina en las curvas | visual |

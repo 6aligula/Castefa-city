@@ -30,6 +30,7 @@ import {createVolley} from './volley.js'
 import {makeTracks} from './tracks.js'
 import {populate} from './life.js'
 import {createClub,clubMusic} from './club.js'
+import {createCabezon} from './cabezon.js'
 import {createDario} from './dario.js'
 import {createBat} from './bat.js'
 import {createLoader,tractorBody} from './tractor.js'
@@ -94,7 +95,7 @@ async function start(){
   const beach=buildBeach(scene,solids)
   const city=buildCity(scene,geo,levels,solids)
   addLandmarks(scene,solids)
-  const life=populate(scene,geo,solids),club=createClub(scene,solids),tracks=makeTracks(scene),wake=createWake(scene)
+  const life=populate(scene,geo,solids),club=createClub(scene,solids),cabezon=createCabezon(scene,solids),tracks=makeTracks(scene),wake=createWake(scene)
   // ?escena=espera|chica fija la escena de Darío (útil para probar); si no, cada llegada, a suertes.
   const forced=new URLSearchParams(location.search).get('escena')
   const dario=createDario(scene,solids,{pickScene:()=>['espera','chica'].includes(forced)?forced:Math.random()<.5?'chica':'espera'}),speech=createSpeech($('bubble'),camera)
@@ -117,7 +118,7 @@ async function start(){
   const walker=createWalker(player.position),carState=createCarState(car.position,parkCar.yaw),tractorState=createCarState(tractor.position,parkTractor.yaw)
   const view=createFollowCamera(camera,solids)
   let yaw=0,pitch=.19,zoom=1,lookTimeout=0,lastEvent=0,landed=0
-  let pace=0,nearestStreet=0,hinted=false
+  let pace=0,nearestStreet=0,hinted=false,orbiting=false
   const mobile=()=>window.matchMedia('(pointer:coarse)').matches
   // driving: en un vehículo (descapotable o tractor); vehicle: en cuál.
   const driving=()=>mode==='car'||mode==='tractor'
@@ -439,6 +440,13 @@ async function start(){
     const {x,z}=input.axes(),pulse=input.takePulse()
     if(volley!==matches[0])matches[0].update(dt)
     volley.update(dt,{x,z,hit:pulse,jump:pulse},camera,player)
+    // El Cabezón: arrastra al jugador a pie y, si lo pilla, lo pone en órbita.
+    const grav=cabezon(dt,time,{player:player.position,walking:mode==='walk'&&!game.active})
+    if(grav.orbit&&!orbiting){orbiting=true;sound.play('orbita');if(cabezon.state.captures===1)note('¡El Cabezón te ha atrapado en su órbita!',2600)}
+    if(grav.release){
+      orbiting=false
+      Object.assign(walker,{vx:grav.release.vx,vz:grav.release.vz,vy:grav.release.vy,lift:grav.release.y,grounded:false})
+    }
     if(game.active){
       player.userData.animate(time,game.speed,game.action)
       pace=game.speed
@@ -446,7 +454,20 @@ async function start(){
     }else{
       if(mode==='car')drive(dt,x,z)
       else if(mode==='tractor')plow(dt,x,z)
-      else walk(dt,x,z,pulse)
+      else if(grav.orbit){
+        player.position.set(grav.orbit.x,grav.orbit.y,grav.orbit.z)
+        walker.lift=grav.orbit.y;walker.vx=walker.vz=walker.vy=0
+        player.rotation.y+=dt*5
+        player.userData.animate(time,0,'jump')
+        pace=0
+      }else{
+        walk(dt,x,z,pulse)
+        if(grav.pull){
+          const p=player.position,nx=p.x+grav.pull.vx*dt,nz=p.z+grav.pull.vz*dt
+          if(canWalk(nx,p.z))p.x=nx
+          if(canWalk(p.x,nz))p.z=nz
+        }
+      }
       follow(dt)
     }
     const pos=focus()
