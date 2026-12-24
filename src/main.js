@@ -29,7 +29,7 @@ import {addLandmarks} from './landmarks.js'
 import {createVolley} from './volley.js'
 import {makeTracks} from './tracks.js'
 import {populate} from './life.js'
-import {createClub} from './club.js'
+import {createClub,clubMusic} from './club.js'
 import {createDario} from './dario.js'
 import {createBat} from './bat.js'
 import {createLoader,tractorBody} from './tractor.js'
@@ -458,7 +458,7 @@ async function start(){
     dario.update(dt,{time,player:player.position,yaw,driving:driving(),match:game,court:selected})
     loader.update(dt,time,mode==='tractor'?tractorState.v:0)
     bat.update(dt,time,canWalk)
-    sound.update(dt,{time,speed:pace,beach:clamp((pos.z+40)/80,0,1),driving:driving(),paused:false,saw:bat.state.held==='saw'?(bat.state.swing>0?2:1):0})
+    sound.update(dt,{time,speed:pace,beach:clamp((pos.z+40)/80,0,1),driving:driving(),paused:false,saw:bat.state.held==='saw'?(bat.state.swing>0?2:1):0,music:clubMusic(pos.x,pos.z)})
     if(!hidden)hud()
     renderer.info.reset()
     post.render()

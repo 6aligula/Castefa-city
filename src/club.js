@@ -1,18 +1,33 @@
 /**
  * Clientela de El Péndulo: dentro de la sala (places/pendulo.js › DANCE_HALL)
  * bailan jubilados, calvos la mayoría, y en la barra unos cuantos huelen la
- * harina de pan blanco.
+ * harina de pan blanco. Suena reguetón (reggaeton.js): `clubMusic` dice
+ * cuánto y con qué claridad se oye desde donde está el jugador.
  *
  * AGENTE CODIFICADOR: lee AGENTS.md antes de tocar este archivo.
  */
 import {createPerson} from './actors.js'
 import {random,TAU,mix} from './shapes.js'
-import {DANCE_HALL} from './places/pendulo.js'
+import {DANCE_HALL,BEACH_DOOR} from './places/pendulo.js'
 
 const skins=[0xe9b48f,0xd8a07a,0xc98a63,0xf0c3a0,0xb57a55]
 const greys=[0xd9d6d0,0xbdb9b2,0xf2f0ea,0x9a958e]
 const shirts=[0xd9c9a3,0x8b6b4a,0x6f7f8c,0xa64b3c,0xe8e2d0,0x4c5d43,0x9c8bb5,0xc9a24b]
 const trousers=[0x4a4a52,0x2f3442,0x6b5a45,0x575049]
+
+/**
+ * Cuánto se oye la música de la discoteca desde (x, z). Dentro, a tope y
+ * clara; fuera, baja con la distancia a la puerta de la playa y suena tapada.
+ * @returns {{level:number, open:number}} level 0..1; open 1 dentro, 0 fuera
+ */
+export function clubMusic(x,z){
+  const {x0,x1,z0,z1}=DANCE_HALL
+  if(x>x0-.5&&x<x1+.5&&z>z0-.5&&z<z1+.7)return {level:1,open:1}
+  const d=Math.hypot(x-BEACH_DOOR.x,z-BEACH_DOOR.z)
+  // El paso de la tarima, frente a la puerta abierta, se oye algo más claro.
+  const open=Math.abs(x-BEACH_DOOR.x)<BEACH_DOOR.width&&z>BEACH_DOOR.z&&z<BEACH_DOOR.z+9?.5*(1-(z-BEACH_DOOR.z)/9):0
+  return {level:Math.max(0,Math.min(.75,3/(1+d/2.5))-d/90),open}
+}
 
 /** Aspecto de un jubilado; tres de cada cuatro, calvos. */
 export function elderLook(i){

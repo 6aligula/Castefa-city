@@ -1,13 +1,16 @@
 /**
- * Sonido sintetizado con Web Audio: oleaje, viento, motor, motosierra y efectos.
+ * Sonido sintetizado con Web Audio: oleaje, viento, motor, motosierra, efectos
+ * y el reguetón de la discoteca de El Péndulo (reggaeton.js).
  *
  * AGENTE CODIFICADOR: lee AGENTS.md antes de tocar este archivo. No se
  * cargan archivos de audio: el juego debe funcionar sin conexión.
  */
+import {createReggaeton} from './reggaeton.js'
+
 // Everything is generated locally. A silent game never allocates an AudioContext.
 /** Crea el mezclador de sonido; no reserva AudioContext hasta enable(true). */
 export function createSound() {
-  let ctx, master, noise, surf, foam, wind, motor, buzz, tyres, chainsaw
+  let ctx, master, noise, surf, foam, wind, motor, buzz, tyres, chainsaw, club
   let enabled = false, paused = false, suspendTimer, sawLevel = 0
   let distance = 0, foot = 1, nextBird = 5, previousSpeed = 0
 
@@ -96,6 +99,12 @@ export function createSound() {
     motor = engine('triangle')
     buzz = engine('sine')
     chainsaw = sawEngine()
+    // Bus de la discoteca: volumen y filtro según dónde esté el jugador.
+    const muffle = ctx.createBiquadFilter(), level = ctx.createGain()
+    muffle.type = 'lowpass'; muffle.frequency.value = 600
+    level.gain.value = 0
+    muffle.connect(level).connect(master)
+    club = {level: level.gain, muffle: muffle.frequency, song: createReggaeton(ctx, muffle, noise)}
     return true
   }
 
@@ -192,10 +201,11 @@ export function createSound() {
 
   /**
    * @param {number} dt
-   * @param {{time:number, speed:number, driving:boolean, beach:number, paused?:boolean, saw?:number}} world
+   * @param {{time:number, speed:number, driving:boolean, beach:number, paused?:boolean, saw?:number, music?:{level:number,open:number}|null}} world
    *   saw: motosierra apagada (0), al ralentí (1) o cortando (2)
+   *   music: reguetón de la discoteca, {level:0..1, open:0..1} (open 0 = oído desde fuera)
    */
-  function update(dt, {time, speed, driving, beach, paused: pause, saw = 0}) {
+  function update(dt, {time, speed, driving, beach, paused: pause, saw = 0, music = null}) {
     if (!enabled) return
     if (paused !== !!pause) {
       paused = !!pause
@@ -205,6 +215,10 @@ export function createSound() {
     const v = Math.abs(speed)
     const smooth = (param, value, k = 0.18) => param.setTargetAtTime(value, ctx.currentTime, k)
     sawSound(time, saw)
+    const loud = music ? music.level : 0
+    smooth(club.level, loud * 0.42, 0.25)
+    smooth(club.muffle, 500 + 11500 * (music ? music.open : 0) ** 2, 0.25)
+    if (loud > 0.01) club.song.update()
     const wave = (0.5 + 0.5 * Math.sin(time * 1.22 + 0.65 * Math.sin(time * 0.42))) ** 2
     const swell = beach * (0.86 + 0.14 * Math.sin(time * 0.73))
     smooth(surf.gain, swell * (0.18 + wave * 0.34))

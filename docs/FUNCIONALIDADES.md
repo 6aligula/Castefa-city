@@ -35,7 +35,7 @@ fila. Cada fila dice cómo se comprueba:
 | F-MUN-19 | Copas de árbol con ramitas fotográficas: pino piñonero de agujas en parasol y árboles de calle de hoja pequeña, sin bordes recortados ni halos de oclusión | visual `coche.jpg`, `plaza.jpg` |
 | F-MUN-20 | Matorral de duna con hojas fotográficas y ropa de los personajes con tejido de algodón real (la piel queda sin textura de tela) | visual `pendulo.jpg`, `llegada.jpg` |
 | F-MUN-21 | Reserva de dunas continua en toda la playa (también ante El Péndulo y las pistas): orden mar → playa/pistas → reserva con hierbas pequeñas y valla de cuerda → paseo → edificios, con accesos entre pistas | visual `llegada.jpg`, `pendulo.jpg` |
-| F-MUN-22 | Dentro de El Péndulo (bar, restaurante y discoteca), tras el ventanal: pista de baldosas de colores, bola de espejos y cabina; bailan jubilados, calvos la mayoría y algo encorvados, y en la barra unos cuantos huelen la harina de pan blanco. Se entra a pie por la puerta del lateral oeste (rótulo DISCO), desde la arena | unit `club.test.js` |
+| F-MUN-22 | Dentro de El Péndulo (bar, restaurante y discoteca), tras el ventanal: pista de baldosas de colores, bola de espejos y cabina; bailan jubilados, calvos la mayoría y algo encorvados, y en la barra unos cuantos huelen la harina de pan blanco. Se entra a pie desde la playa por un paso a ras de arena que corta la tarima hasta la puerta del ventanal (rótulo DISCO), y también por el lateral oeste. Suena reguetón sintetizado (dembow a 95 ppm): a tope dentro, tapado y más bajo fuera | unit `club.test.js` |
 | F-MUN-08 | El juego funciona sin conexión desde `Castefa-City.html`, sin peticiones externas | nav (modo sin conexión) |
 
 ## Física

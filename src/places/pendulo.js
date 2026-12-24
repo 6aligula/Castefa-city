@@ -14,6 +14,14 @@ import {log,palm} from '../props.js'
 export const DANCE_HALL={x0:-10.3,x1:.2,z0:-1.6,z1:4.4,bar:-9.75}
 /** Puerta de la sala, en la fachada oeste (la que da a la arena): centro y anchura, m. */
 export const DANCE_DOOR={x:-13.5,z:-1.1,width:1.8}
+/**
+ * Puerta de la playa: en el ventanal, al final de un paso a ras de arena que
+ * corta la tarima (en línea con el acceso entre dunas de X −3). Centro y anchura, m.
+ */
+export const BEACH_DOOR={x:-3,z:5.04,width:1.8}
+const gapX0=BEACH_DOOR.x-BEACH_DOOR.width/2,gapX1=BEACH_DOOR.x+BEACH_DOOR.width/2
+/** Si el tramo [a,b] de X toca el paso de la playa. */
+const crossesGap=(a,b)=>b>gapX0-.05&&a<gapX1+.05
 
 // Herringbone grey stone with the back-lit serif lettering of the street entrance.
 function streetFace(){
@@ -140,9 +148,16 @@ export function pendulo(group,b,solids,rng){
   b.cyl(0x2b3d44,-12,2.7,5.17,.8,.04,.8,18,0,Math.PI/2)
   b.box(frame,-12,1.9,5.2,.05,2.9,.04)
   // Glazed dining room.
-  glass.box(0xffffff,-5,2.4,5.04,10.9,3.7,.03)
-  b.box(frame,-5,.3,5.04,10.9,.6,.08)
-  for(let x=-10.4;x<=.6;x+=1.37)b.box(frame,x,2.4,5.1,.07,3.7,.07)
+  // Glazing with the beach door (BEACH_DOOR) in it.
+  for(const [a,c] of [[-10.45,gapX0],[gapX1,.45]]){
+    glass.box(0xffffff,(a+c)/2,2.4,5.04,c-a,3.7,.03)
+    b.box(frame,(a+c)/2,.3,5.04,c-a,.6,.08)
+  }
+  glass.box(0xffffff,BEACH_DOOR.x,3.42,5.04,BEACH_DOOR.width,1.65,.03)
+  for(let x=-10.4;x<=.6;x+=1.37)if(!crossesGap(x-.1,x+.1))b.box(frame,x,2.4,5.1,.07,3.7,.07)
+  for(const x of [gapX0-.05,gapX1+.05])b.box(frame,x,1.3,5.1,.1,2.6,.12)
+  b.box(frame,BEACH_DOOR.x,2.62,5.1,BEACH_DOOR.width+.2,.1,.12)
+  serif(group,'DISCO',BEACH_DOOR.x,3.05,5.17,1.5,.4,0,'#ff5c9a')
   b.box(frame,-5,4.22,5.1,11,.09,.09)
   // East timber panel with the name and a porthole.
   b.box(0x45302a,3.25,2.4,5.08,4.5,3.7,.2)
@@ -159,18 +174,27 @@ export function pendulo(group,b,solids,rng){
   }
   b.box(0xd6b37a,-9.9,2.75,-11.1,2.9,.05,.08)
   // Raised deck.
-  b.box(0x7d5c3e,-4.25,H/2,8.65,20,H,7.3)
-  for(let x=-14.15;x<5.75;x+=.19)b.box(Math.floor(x*7)%3?deck:0xb48a60,x+.09,H+.012,8.65,.17,.025,7.28)
-  b.box(0x6c4f35,-4.25,.18,12.33,20.05,.36,.06)
+  // Raised deck, cut by the sand-level passage to the beach door.
+  for(const [a,c] of [[-14.25,gapX0],[gapX1,5.75]]){
+    b.box(0x7d5c3e,(a+c)/2,H/2,8.65,c-a,H,7.3)
+    b.box(0x6c4f35,(a+c)/2,.18,12.33,c-a,.36,.06)
+  }
+  for(let x=-14.15;x<5.75;x+=.19)if(!crossesGap(x,x+.17))b.box(Math.floor(x*7)%3?deck:0xb48a60,x+.09,H+.012,8.65,.17,.025,7.28)
+  for(let z=5.15;z<14.4;z+=.22)b.box(z*9%2<1?deck:0xb48a60,BEACH_DOOR.x,.03,z+.1,BEACH_DOOR.width-.1,.05,.19)
   // Glass balustrade with black posts; the east side opens onto the ramp.
   const pane=(a,c)=>{
     glass.face(0xffffff,[a[0],H+.05,a[1]],[c[0],H+.05,c[1]],[c[0],H+1.02,c[1]],[a[0],H+1.02,a[1]])
     b.box(frame,a[0],H+.52,a[1],.05,1.04,.05)
   }
-  for(let x=-14.2;x<5.6;x+=1.65)pane([x,12.2],[Math.min(x+1.65,5.7),12.2])
+  for(let x=-14.2;x<5.6;x+=1.65){
+    const a=x,c=Math.min(x+1.65,5.7)
+    if(!crossesGap(a,c))pane([a,12.2],[c,12.2])
+    else{if(a<gapX0-.2)pane([a,12.2],[gapX0,12.2]);if(c>gapX1+.2)pane([gapX1,12.2],[c,12.2])}
+  }
+  for(const x of [gapX0,gapX1])for(let z=5.9;z<12.1;z+=1.6)pane([x,z],[x,Math.min(z+1.6,12.2)])  // along the passage
   for(let z=5.2;z<12.1;z+=1.75)pane([-14.2,z],[-14.2,Math.min(z+1.75,12.2)])
   for(const [z0,z1] of [[5.2,8.5],[10.8,12.2]])pane([5.7,z0],[5.7,z1])
-  b.box(frame,-4.25,H+1.04,12.2,19.9,.04,.06)
+  for(const [a,c] of [[-14.2,gapX0],[gapX1,5.7]])b.box(frame,(a+c)/2,H+1.04,12.2,c-a,.04,.06)
   // Log pergola.
   const xs=[-13.9,-9.8,-5.6,-1.4,2.6,5.45]
   for(const z of [5.7,12])for(const x of xs){
@@ -200,7 +224,7 @@ export function pendulo(group,b,solids,rng){
   b.box(0xd9c6a2,-10.4,H+1.13,6.25,4.8,.06,.86)
   for(let x=-12.4;x<=-8.4;x+=.5)b.cyl([0x3d6d5c,0xb57b3c,0xe0d8c0][Math.floor(rng()*3)],x,H+1.3,6,.04,.3)
   for(const z of [7.6,9.6,11.3])for(let x=-12.6;x<=4.4;x+=2.3){
-    if(z<8&&x<-8)continue
+    if(z<8&&x<-8||Math.abs(x-BEACH_DOOR.x)<1.9)continue
     b.box(table,x,H+.74,z,.8,.05,.8)
     b.cyl(0x5a4535,x,H+.37,z,.05,.72)
     for(const s of [-1,1]){
@@ -227,10 +251,12 @@ export function pendulo(group,b,solids,rng){
   solids.box(-4,-6.6,19.4,9.2,0,5)
   solids.box(-12.075,2.5,3.25,5.4,0,5)
   solids.box(3.075,1.6,5.25,7.2,0,5)
-  solids.box(-5,5.08,10.9,.25,0,5)
+  solids.box((-10.45+gapX0)/2,5.08,gapX0+10.45,.25,0,5)
+  solids.box((gapX1+.45)/2,5.08,.45-gapX1,.25,0,5)
   solids.box(-9.75,2.1,.75,4,0,1.2,'bar')
   solids.box(-2.1,-1.35,2.4,.7,0,1.2,'bar')
-  solids.box(-4.25,8.75,20.2,7.3,0,1.2)
+  solids.box((-14.35+gapX0)/2,8.75,gapX0+14.35,7.3,0,1.2)
+  solids.box((gapX1+5.85)/2,8.75,5.85-gapX1,7.3,0,1.2)
   solids.box(10.5,8.5,9.6,.15,0,1.1,'rail')
   solids.box(10.5,10.8,9.6,.15,0,1.1,'rail')
 }
