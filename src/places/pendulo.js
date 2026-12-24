@@ -10,6 +10,9 @@ import * as T from 'three'
 import {Batch,mix,paint,random} from '../shapes.js'
 import {log,palm} from '../props.js'
 
+/** Sala de baile del interior: x −10,5…0,45, z −2…5 (donde bailan los de club.js). */
+export const DANCE_HALL={x0:-10.3,x1:.2,z0:-1.6,z1:4.4,bar:-9.75}
+
 // Herringbone grey stone with the back-lit serif lettering of the street entrance.
 function streetFace(){
   return paint(2048,496,(c,W,H)=>{
@@ -44,6 +47,49 @@ function serif(group,text,x,y,z,w,h,ang,color){
 }
 
 /*
+ * Bar-restaurant by day, disco by night: inside, behind the glazing, a dance
+ * floor of lit tiles, a mirror ball, a DJ booth and a bar along the west wall
+ * with sacks of white bread flour and little heaps of it on the counter.
+ */
+function danceHall(group,b){
+  const {x0,x1,z0,bar}=DANCE_HALL,glow=new Batch(),cx=(x0+x1)/2
+  b.box(0x17141c,-5,4.32,1.5,11,.06,7)                          // ceiling
+  b.box(0x241c2c,-5,2.2,-1.98,11,4.4,.04)                       // back wall
+  for(const x of [-10.48,.43])b.box(0x241c2c,x,2.2,1.5,.04,4.4,7)
+  b.box(0x111014,-5,.01,1.5,11,.02,7)
+  const tiles=[0xff2d6f,0x2de2ff,0xffd02d,0x8a3dff,0x37ff8b]
+  for(let i=0;i<9;i++)for(let k=0;k<6;k++){
+    glow.box(tiles[(i*3+k*2)%5],-8.2+i*.82,.025,-.6+k*.82,.78,.012,.78)
+  }
+  // Mirror ball and coloured spots.
+  b.pole(0x222222,[cx,4.3,1.4],[cx,3.75,1.4],.01)
+  b.oval(0xe8eef2,cx,3.55,1.4,.3,.3,.3,0,0,0,1)
+  for(let i=0;i<8;i++){
+    const x=x0+.8+i*1.3
+    b.cyl(0x1c1c1c,x,4.18,-1.2,.12,.2)
+    glow.cyl(tiles[i%5],x,4.07,-1.2,.09,.02)
+  }
+  // DJ booth at the back.
+  b.box(0x1b1b1f,-2.1,.6,-1.35,2.4,1.2,.7)
+  glow.box(0x2de2ff,-2.1,1.0,-.99,2.3,.06,.01)
+  for(const x of [-2.7,-1.5])b.cyl(0x2a2a2a,x,1.22,-1.35,.2,.03,.2,14)
+  // Bar along the west wall, with flour.
+  b.box(0x4a3426,bar,.55,1.4,.7,1.1,5.4)
+  b.box(0xd9c6a2,bar,1.13,1.4,.86,.06,5.6)
+  glow.box(0xff9a3d,bar+.36,.1,1.4,.01,.05,5.4)
+  for(let z=-.8;z<=3.6;z+=1.1){
+    b.oval(0xf6f4ee,bar+.18,1.18,z,.11,.04,.11,0,0,0,1)          // heap of white flour
+    b.box(0xf3f1ea,bar+.05,1.165,z+.3,.03,.004,.22)             // a line of it
+  }
+  for(const [x,z] of [[-9.95,4.45],[-9.3,4.55],[-9.85,-1.65]]){
+    b.oval(0xf1ede2,x,.42,z,.28,.42,.2,0,0,0,1)                  // flour sacks
+    serif(group,'HARINA',x,.52,z+.205,.42,.12,0,'#3a2a1a')
+    serif(group,'pan blanco',x,.38,z+.205,.36,.07,0,'#7a1e1e')
+  }
+  glow.mesh(group,new T.MeshBasicMaterial({vertexColors:true}),false,false)
+}
+
+/*
  * El Péndulo seen from the beach (Street View, June 2026): a raised timber
  * deck with a glass balustrade, a pergola of peeled logs under a scalloped
  * terracotta canopy with raffia lamps, a charcoal hall behind it with a
@@ -55,8 +101,11 @@ export function pendulo(group,b,solids,rng){
   const charcoal=0x3b3c3f,coping=0x55575a,frame=0x1d2022,stone=0x8c7764,deck=0xa98058
   const canvas=[0xc9653b,0xbd5a34],raffia=0xc9a56c,rattan=0xd8c39a,table=0xdcc8a4
   const glass=new Batch(), H=.55
-  // Hall.
-  b.box(charcoal,-4,2.3,-3,19,4.6,16)
+  // Hall, hollow behind the glazed dining room: the dance hall (club.js).
+  b.box(charcoal,-4,2.3,-6.5,19,4.6,9)
+  b.box(charcoal,-12,2.3,1.5,3,4.6,7)
+  b.box(charcoal,2.975,2.3,1.5,5.05,4.6,7)
+  danceHall(group,b)
   b.box(coping,-4,4.66,-3,19.3,.16,16.3)
   for(const [x,z,w,d] of [[-8,-6,2.4,1.6],[-1,-8,1.6,1.2],[2.5,-4,2,1.4]])b.box(0xb9bcbe,x,5.05,z,w,.7,d)
   // West wing: rubble stone with an arched window.
@@ -71,7 +120,8 @@ export function pendulo(group,b,solids,rng){
   b.cyl(0x2b3d44,-12,2.7,5.17,.8,.04,.8,18,0,Math.PI/2)
   b.box(frame,-12,1.9,5.2,.05,2.9,.04)
   // Glazed dining room.
-  b.box(0x2c434b,-5,2.4,5.04,10.9,3.7,.06)
+  glass.box(0xffffff,-5,2.4,5.04,10.9,3.7,.03)
+  b.box(frame,-5,.3,5.04,10.9,.6,.08)
   for(let x=-10.4;x<=.6;x+=1.37)b.box(frame,x,2.4,5.1,.07,3.7,.07)
   b.box(frame,-5,4.22,5.1,11,.09,.09)
   // East timber panel with the name and a porthole.

@@ -224,8 +224,9 @@ function hairBase(g,id,hair,long,cap) {
  * @param {number} hair tono de pelo
  * @param {boolean} longHair recogido
  * @param {boolean} [beard] barba corta
+ * @param {boolean} [bald] calvo: el cuero cabelludo es piel y no hay gorra
  */
-export function head(g,id,skin,hair,longHair,beard=false){
+export function head(g,id,skin,hair,longHair,beard=false,bald=false){
   const start=g.positions.length
   const face=anatomy(id)
   skull(g,beard?beardTone(skin):skin,face)
@@ -247,7 +248,7 @@ export function head(g,id,skin,hair,longHair,beard=false){
     }else eye(g,id,skin,hair,face,s)
   }
   if(shades)g.rod(ink,[-.008,1.652,.13],[.008,1.652,.13],.0023,4)
-  hairBase(g,id,hair,longHair,id%6===4)
+  hairBase(g,id,bald?skin:hair,longHair&&!bald,id%6===4&&!bald)
   for(let i=start;i<g.positions.length;i++){
     const p=HEAD_PIVOT[i%3]
     g.positions[i]=p+(g.positions[i]-p)*HEAD_SCALE

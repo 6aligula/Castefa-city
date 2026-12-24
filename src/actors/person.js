@@ -38,7 +38,7 @@ function buildPerson(id, slim, armX, hipX, swim = false, detail = 1, own = null)
   g.joint = 1
   torso(g, id, skin, slim, shirt, shorts, swim, !!own)
   g.joint = 2
-  head(g, id, skin, hair, slim && id % 3 !== 2, !slim && id % 3 === 1)
+  head(g, id, skin, hair, slim && id % 3 !== 2, !slim && id % 3 === 1, !!own?.bald)
   const look = {slim,swim,skin,shirt,shorts,id}
   for (const s of [-1, 1]) {
     const thigh = s === -1 ? 3 : 8
@@ -119,8 +119,9 @@ function makeRig(mesh, armX, hipX) {
  * Crea una persona con esqueleto animado. Las semillas 0-3 son fijas
  * (0 = jugador, 3 = rival); el resto varía ropa, piel y pelo.
  * @param {number} [seed]
- * @param {{swim?:boolean, look?:{name:string,skin:number,hair:number,shirt:number,shorts:number,width?:number,hat?:boolean,gesture?:boolean}}} [options]
+ * @param {{swim?:boolean, look?:{name:string,skin:number,hair:number,shirt:number,shorts:number,width?:number,hat?:boolean,gesture?:boolean,bald?:boolean,old?:boolean}}} [options]
  *   swim: ropa de baño; look: aspecto propio de un personaje con nombre
+ *   (bald: calvo, sin mechones; old: anciano, algo encorvado)
  */
 export function createPerson(seed = 0, { swim = false, look = null } = {}) {
   const n = Math.abs(seed | 0)
@@ -131,7 +132,7 @@ export function createPerson(seed = 0, { swim = false, look = null } = {}) {
   const key = id + (swim ? 's' : '') + (look?.name ?? ''), hairKey = 'hair' + id + (look?.name ?? '')
   if (!people.has(key)) people.set(key, [buildPerson(id, slim, armX, hipX, swim, 1, look), buildPerson(id, slim, armX, hipX, swim, 2, look)])
   const [far, near] = people.get(key)
-  const cap = id % 6 === 4 || !!look?.hat // sin mechones bajo la gorra
+  const cap = id % 6 === 4 || !!look?.hat || !!look?.bald // sin mechones bajo la gorra ni en los calvos
   if (!cap && !people.has(hairKey)) {
     people.set(hairKey, hairCards(id, look?.hair ?? hairTones[(id * 3) % hairTones.length], slim && id % 3 !== 2, 2))
   }
@@ -171,7 +172,8 @@ export function createPerson(seed = 0, { swim = false, look = null } = {}) {
    * controlador del mundo; aquí solo se mueve el cuerpo.
    * @param {number} time reloj del juego, s
    * @param {number} speed velocidad horizontal, m/s
-   * @param {'idle'|'walk'|'run'|'jump'|'hit'|'serve'|'sit'|'cheer'|'bat'|'saw'} action
+   * @param {'idle'|'walk'|'run'|'jump'|'hit'|'serve'|'sit'|'cheer'|'bat'|'saw'|'dance'|'sniff'} action
+   *   dance: baila en el sitio; sniff: se lleva una mano a la nariz y agacha la cabeza
    * @param {{accel?:number, turn?:number, landed?:number, swing?:number, low?:boolean}} [body] aceleración
    *   longitudinal (m/s²), velocidad de giro (rad/s) e impacto al aterrizar (m/s)
    *   y avance del golpe con el bate o la motosierra (0..1), bajo si el otro está en el suelo
@@ -188,6 +190,9 @@ export function createPerson(seed = 0, { swim = false, look = null } = {}) {
     const running = action === 'run' ? 1 : THREE.MathUtils.smoothstep(v, 2, 4.5)
     const air = action === 'jump', hit = action === 'hit', cheer = action === 'cheer', sit = action === 'sit'
     const serve = action === 'serve', saw = action === 'saw', bat = action === 'bat' || saw
+    const dance = action === 'dance', sniff = action === 'sniff'
+    // Ritmo del baile; los ancianos van algo más despacio.
+    const beat = time * (look?.old ? 4.6 : 6.4) + seed * 1.7
     if (hit && lastAction !== 'hit') hitTime = time
     lastAction = action
     const strike = min(1, (time - hitTime) / .32)
@@ -211,6 +216,25 @@ export function createPerson(seed = 0, { swim = false, look = null } = {}) {
       -.16 * motion * swing + twist, .018 * motion * sin(cycle) + .012 * breath * idle - .081*shift + bank)
     neck.rotation.set(-back.rotation.x * .8 + idle * (.03 * breath + .015),
       -back.rotation.y * .72 + idle * .14 * sin(time * 1.05 + seed), .025*shift)
+    if (dance) {
+      // Rebote de rodillas a cada tiempo y vaivén de cadera y hombros.
+      hips.position.y -= .035 * (1 + sin(beat * 2))
+      hips.position.x += .04 * sin(beat)
+      hips.rotation.z += .07 * sin(beat)
+      back.rotation.y += .22 * sin(beat)
+      back.rotation.z -= .06 * sin(beat)
+      neck.rotation.z = .1 * sin(beat + .6)
+    }
+    if (sniff) {
+      // Inclinado sobre la barra, la cabeza baja hacia la mano.
+      back.rotation.x += .32
+      neck.rotation.x = .1 + .08 * sin(time * 3 + seed)
+    }
+    if (look?.old) {
+      // Espalda cargada; la cabeza se endereza para mirar al frente.
+      back.rotation.x += .17
+      neck.rotation.x -= .1
+    }
 
     const ease3 = THREE.MathUtils.smoothstep, w = body.swing || 0
     if (saw) {
@@ -276,6 +300,17 @@ export function createPerson(seed = 0, { swim = false, look = null } = {}) {
         reach = -2.48 + .27 * sin(time * 13 + s)
         spread = .54
         flex = -.44
+      } else if (dance) {
+        // Brazos flexionados que suben y bajan alternos; de vez en cuando, uno al aire.
+        const up = s === (id % 2 ? 1 : -1) && sin(time * .7 + seed) > .55
+        reach = up ? -2.6 + .2 * sin(beat * 2) : -.9 - .45 * sin(beat + (s < 0 ? 0 : Math.PI))
+        flex = up ? -.3 : -1.35 - .2 * sin(beat * 2)
+        spread = .3
+      } else if (sniff) {
+        // Una mano a la nariz; la otra, apoyada en la barra.
+        reach = s === 1 ? -.85 : -.55
+        flex = s === 1 ? -2.15 - .05 * sin(time * 9) : -.5
+        spread = s === 1 ? -.05 : .2
       } else if (saw) {
         // Brazos hacia delante, a la altura de la cintura, temblando con el motor.
         reach = -.95 + .025 * sin(time * 71)
@@ -288,7 +323,7 @@ export function createPerson(seed = 0, { swim = false, look = null } = {}) {
       thigh.rotation.set(leg,0,roll-hips.rotation.z,'ZXY')
       knee.rotation.x = bend
       foot.rotation.set(ankle,s*(.04+idle*.107),-roll,'XZY')
-      const turnArm = (serve||hit||air||cheer) ? 0 : -s*(idle*.21 + motion*.19)
+      const turnArm = (serve||hit||air||cheer||dance) ? 0 : sniff ? (s === 1 ? .55 : 0) : -s*(idle*.21 + motion*.19)
       arm.rotation.set(reach,turnArm,s*spread,'ZXY')
       if (bat) arm.rotation.set(reach, -s * (s < 0 ? .3 : .62), 0, 'YXZ') // las dos manos al mango
       elbow.rotation.set(flex, 0, serve ? -s*.15 : -s*(.052*idle+.075*motion))

@@ -29,6 +29,7 @@ import {addLandmarks} from './landmarks.js'
 import {createVolley} from './volley.js'
 import {makeTracks} from './tracks.js'
 import {populate} from './life.js'
+import {createClub} from './club.js'
 import {createDario} from './dario.js'
 import {createBat} from './bat.js'
 import {createLoader,tractorBody} from './tractor.js'
@@ -93,7 +94,7 @@ async function start(){
   const beach=buildBeach(scene,solids)
   const city=buildCity(scene,geo,levels,solids)
   addLandmarks(scene,solids)
-  const life=populate(scene,geo,solids),tracks=makeTracks(scene),wake=createWake(scene)
+  const life=populate(scene,geo,solids),club=createClub(scene),tracks=makeTracks(scene),wake=createWake(scene)
   // ?escena=espera|chica fija la escena de Darío (útil para probar); si no, cada llegada, a suertes.
   const forced=new URLSearchParams(location.search).get('escena')
   const dario=createDario(scene,solids,{pickScene:()=>['espera','chica'].includes(forced)?forced:Math.random()<.5?'chica':'espera'}),speech=createSpeech($('bubble'),camera)
@@ -452,6 +453,7 @@ async function start(){
     wake(time,dt,player.position,mode==='walk'?waterDepth(player.position.x,player.position.z):0,pace)
     bat.restore();loader.restore()
     // El tráfico y los peatones paran ante el descapotable y ante el jugador a pie.
+    club(time,pos)
     life(time,pos,game.active?selected:null,{car:{x:car.position.x,z:car.position.z,yaw:carState.yaw},walker:driving()?null:player.position})
     dario.update(dt,{time,player:player.position,yaw,driving:driving(),match:game,court:selected})
     loader.update(dt,time,mode==='tractor'?tractorState.v:0)
