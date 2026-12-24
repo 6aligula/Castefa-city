@@ -31,6 +31,8 @@ import {makeTracks} from './tracks.js'
 import {populate} from './life.js'
 import {createClub,clubMusic} from './club.js'
 import {createCabezon} from './cabezon.js'
+import {createHealth} from './health.js'
+import {createBlood} from './blood.js'
 import {createDario} from './dario.js'
 import {createBat} from './bat.js'
 import {createLoader,tractorBody} from './tractor.js'
@@ -39,7 +41,7 @@ import {createSound} from './sound.js'
 import {createRadar} from './radar.js'
 import {Solids, parseGeo, dist, shore, walkZ, waterDepth, WADE, bounds, spawn, courts, nearestCourt, parkCar, parkTractor, segmentDistance, roadWidth} from './geography.js'
 import {clamp} from './shapes.js'
-import {createWalker,resetWalker,stepWalker,createCarState,stepCar,SURFACES,carGap,carsTouch,TRACTOR} from './physics.js'
+import {tumble,TUMBLE,createWalker,resetWalker,stepWalker,createCarState,stepCar,SURFACES,carGap,carsTouch,TRACTOR} from './physics.js'
 import {createFollowCamera} from './camera.js'
 import {createWake} from './wake.js'
 import {createInput} from './input.js'
@@ -109,6 +111,8 @@ async function start(){
   tractor.position.set(parkTractor.x,.03,parkTractor.z)
   tractor.rotation.y=parkTractor.yaw
   scene.add(player,car,tractor)
+  // El jugador sangra y pierde los brazos con los puñetazos de la banda (health.js); primero el derecho, el del bate se queda.
+  const playerBlood=createBlood(scene,player,{order:[1,-1]}),health=createHealth(playerBlood)
   const sound=createSound(),radar=createRadar(geo,travel)
   const bat=createBat(player,{people:[...life.people,...club.people],solids,sound:sound.play,special:dario,scene})
   const loader=createLoader(tractor,{scene,people:life.people,sound:sound.play,knock:bat.knock,isDown:bat.isDown,special:dario})
@@ -118,7 +122,7 @@ async function start(){
   const walker=createWalker(player.position),carState=createCarState(car.position,parkCar.yaw),tractorState=createCarState(tractor.position,parkTractor.yaw)
   const view=createFollowCamera(camera,solids)
   let yaw=0,pitch=.19,zoom=1,lookTimeout=0,lastEvent=0,landed=0
-  let pace=0,nearestStreet=0,hinted=false,orbiting=false
+  let pace=0,nearestStreet=0,hinted=false,orbiting=false,dying=0,death=null
   const mobile=()=>window.matchMedia('(pointer:coarse)').matches
   // driving: en un vehículo (descapotable o tractor); vehicle: en cuál.
   const driving=()=>mode==='car'||mode==='tractor'
@@ -132,6 +136,8 @@ async function start(){
     clearTimeout(noticeTimer)
     noticeTimer=setTimeout(()=>$('notice').hidden=true,ms)
   }
+  /** Segundos tirado en el suelo antes de reaparecer. */
+  const DEAD_TIME=5
   const keyHints={
     walk:[['Moverse','W A S D'],['Correr','Shift'],['Saltar','Espacio'],['Bate','F'],['Motosierra','G'],['Punzón','H'],['Cámara','mouse']],
     car:[['Conducir','W A S D'],['Freno','Espacio'],['Bajar','E'],['Cámara','mouse']],
@@ -220,7 +226,7 @@ async function start(){
   }
   function pass(){if(!overlay&&dario.pass())sound.play('hit')}
   function hitBat(tool='bat'){
-    if(overlay)return
+    if(overlay||dying)return
     if(mode==='walk')bat.swing(tool)
     // En el tractor: F sube o baja la pala y G la vacía.
     else if(mode==='tractor'&&tool!=='awl')tool==='bat'?loader.toggle():loader.dump()
@@ -441,7 +447,7 @@ async function start(){
     if(volley!==matches[0])matches[0].update(dt)
     volley.update(dt,{x,z,hit:pulse,jump:pulse},camera,player)
     // El Cabezón: arrastra al jugador a pie y, si lo pilla, lo pone en órbita.
-    const grav=cabezon(dt,time,{player:player.position,walking:mode==='walk'&&!game.active})
+    const grav=cabezon(dt,time,{player:player.position,walking:mode==='walk'&&!game.active&&!dying})
     if(grav.orbit&&!orbiting){orbiting=true;sound.play('orbita');if(cabezon.state.captures===1)note('¡El Cabezón te ha atrapado en su órbita!',2600)}
     if(grav.release){
       orbiting=false
@@ -454,7 +460,21 @@ async function start(){
     }else{
       if(mode==='car')drive(dt,x,z)
       else if(mode==='tractor')plow(dt,x,z)
-      else if(grav.orbit){
+      else if(dying){
+        // Muerto: cae de espaldas, se queda tirado y reaparece en la playa.
+        dying+=dt
+        const pose=tumble(Math.min(dying,TUMBLE.lying))
+        player.position.lerpVectors(death.from,death.rest,pose.slide)
+        player.position.y+=pose.lift
+        player.rotation.set(pose.tilt,death.yaw,0,'YXZ')
+        player.userData.animate(time,0,pose.flying?'jump':'idle')
+        pace=0
+        if(dying>DEAD_TIME){
+          dying=0;health.revive()
+          player.rotation.set(0,0,0)
+          travel(spawn)
+        }
+      }else if(grav.orbit){
         player.position.set(grav.orbit.x,grav.orbit.y,grav.orbit.z)
         walker.lift=grav.orbit.y;walker.vx=walker.vz=walker.vy=0
         player.rotation.y+=dt*5
@@ -478,12 +498,26 @@ async function start(){
     bat.restore();loader.restore()
     // El tráfico y los peatones paran ante el descapotable y ante el jugador a pie.
     // La banda de la discoteca: cada puñetazo empuja al jugador.
-    for(const from of club(time,pos,{dt,player:driving()?null:player.position,isDown:bat.isDown})){
+    for(const from of club(time,pos,{dt,player:driving()||dying?null:player.position,isDown:bat.isDown})){
       const a=Math.atan2(player.position.x-from.x,player.position.z-from.z)
+      const got=health.hit(a)
+      if(got==='muerto'){
+        // Cae hacia atrás, lejos del que le ha dado el último golpe.
+        const from=player.position.clone()
+        let far=1.6
+        while(far>0&&!canWalk(from.x+Math.sin(a)*far,from.z+Math.cos(a)*far))far-=.4
+        death={from,rest:new T.Vector3(from.x+Math.sin(a)*Math.max(0,far),from.y,from.z+Math.cos(a)*Math.max(0,far)),yaw:a+Math.PI}
+        dying=1e-4;resetWalker(walker)
+        sound.play('muere')
+        note('Te han matado los jubilados de la discoteca',3500)
+        break
+      }
       walker.vx+=Math.sin(a)*4.5;walker.vz+=Math.cos(a)*4.5
-      sound.play('hit')
-      if(club.gang.punches===1)note('¡Los jubilados de la discoteca van a por ti!',2600)
+      sound.play(got==='brazo'?'tajo':'hit')
+      if(got==='brazo')note(health.state.arms?'¡Te han arrancado un brazo!':'¡Sin brazos! Cinco golpes más y estás muerto',2600)
+      else if(club.gang.punches===1)note('¡Los jubilados de la discoteca van a por ti!',2600)
     }
+    playerBlood.update(dt)
     life(time,pos,game.active?selected:null,{car:{x:car.position.x,z:car.position.z,yaw:carState.yaw},walker:driving()?null:player.position})
     dario.update(dt,{time,player:player.position,yaw,driving:driving(),match:game,court:selected})
     loader.update(dt,time,mode==='tractor'?tractorState.v:0)
@@ -502,6 +536,7 @@ async function start(){
     tractor:{x:tractor.position.x,z:tractor.position.z,v:tractorState.v,yaw:tractorState.yaw,height:loader.state.height,load:loader.state.load,carried:loader.state.carried,piles:loader.state.piles,dumps:loader.state.dumps},
     match:{active:game.active,phase:game.phase,score:game.score,opponent:game.opponent},
     dario:{scene:dario.state.scene,whisper:dario.state.whisper,girl:dario.girl.state.mode,touches:dario.girl.state.touches,mode:dario.state.mode,topic:dario.state.topic,phrase:dario.state.phrase,clip:dario.state.clip,passes:dario.state.passes,hits:dario.state.hits,down:dario.state.down,lost:dario.state.lost,x:dario.person.position.x,z:dario.person.position.z},
+    health:{...health.state,dying},
     bat:{swing:bat.state.swing,hits:bat.state.hits,tool:bat.state.tool,held:bat.state.held},
     render:{post:post.enabled,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,fps:Math.round(fps)}
   })}

@@ -12,7 +12,7 @@
 import * as T from 'three'
 import {GRAVITY} from './physics.js'
 import {random,TAU} from './shapes.js'
-import {armPiece,cutArm} from './actors/limb.js'
+import {armPiece,cutArm,restoreArms} from './actors/limb.js'
 
 /** Interruptor general. */
 export const BLOOD=true
@@ -40,12 +40,13 @@ function patch(rx,rz,y,height,arc,z=0){
 /**
  * @param {T.Scene} scene
  * @param {T.Group} person quien sangra
+ * @param {{order?:(-1|1)[]}} [options] order: qué brazo pierde primero (por defecto, el izquierdo)
  * @returns {{hit:(yaw:number)=>void, sever:(yaw:number)=>number, puddle:(x:number,z:number)=>void,
- *   update:(dt:number)=>void, state:{level:number,stains:number,lost:number}}}
+ *   update:(dt:number)=>void, reset:()=>void, state:{level:number,stains:number,lost:number}}}
  */
-export function createBlood(scene,person){
+export function createBlood(scene,person,{order=[-1,1]}={}){
   const state={level:0,stains:0,lost:0},rng=random(77)
-  if(!BLOOD)return {hit(){},sever:()=>0,puddle(){},update(){},state}
+  if(!BLOOD)return {hit(){},sever:()=>0,puddle(){},update(){},reset(){},state}
   const m=new T.Matrix4(),q=new T.Quaternion(),v=new T.Vector3(),s=new T.Vector3(),up=new T.Vector3(0,1,0)
   const pool=(geo,n,material)=>{
     const mesh=new T.InstancedMesh(geo,material,n)
@@ -70,7 +71,7 @@ export function createBlood(scene,person){
   ]
   for(const k of marks)person.userData[k.on].add(k.mesh)
   // Primero el izquierdo, luego el derecho. Vuelan con giro y se quedan en la arena.
-  const arms=[-1,1].map(side=>{
+  const arms=order.map(side=>{
     const mesh=armPiece(person,side)
     mesh.visible=false
     scene.add(mesh)
@@ -166,6 +167,12 @@ export function createBlood(scene,person){
       }
       drops.visible=true
       return arm.side
+    },
+    /** Limpio y con los dos brazos otra vez (los sueltos se quedan en la arena). */
+    reset(){
+      state.level=0;state.lost=0
+      for(const {g,map,mesh} of marks){g.clearRect(0,0,256,256);map.needsUpdate=true;mesh.visible=false}
+      restoreArms(person)
     },
     /** Charco donde queda tumbado. */
     puddle(x,z){stain(x,z,.16+Math.min(state.level,SOAKED)*.035)},

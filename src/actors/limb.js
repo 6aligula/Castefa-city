@@ -64,4 +64,16 @@ export function cutArm(actor, s) {
   const stump = new THREE.Mesh(stumpGeo, stumpMaterial)
   stump.position.copy(arm.position)
   arm.parent.add(stump)
+  ;(actor.userData.stumps ??= []).push(stump)
+}
+
+/**
+ * Le devuelve los brazos (el jugador al revivir): el hueso recupera su tamaño
+ * y se quitan los muñones.
+ * @param {THREE.Group} actor
+ */
+export function restoreArms(actor) {
+  for (const { arm } of actor.userData.limbs) arm.scale.setScalar(1)
+  for (const stump of actor.userData.stumps ?? []) stump.removeFromParent()
+  actor.userData.stumps = []
 }
