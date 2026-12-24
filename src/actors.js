@@ -8,4 +8,5 @@
  */
 export { createPerson } from './actors/person.js'
 export { createCar } from './actors/car.js'
+export { createTractor, LOADER } from './actors/tractor.js'
 export { setContactShadows } from './actors/mesh.js'

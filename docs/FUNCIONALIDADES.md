@@ -72,6 +72,9 @@ fila. Cada fila dice cómo se comprueba:
 | F-COC-04 | El coche choca con el tráfico y rebota; el tráfico para si tiene delante el descapotable o al jugador a pie | unit `physics.test.js` |
 | F-COC-06 | El tráfico frena detrás de otros coches (en un cruce atascado sigue a los 5 s) y ante quien pasea; los paseantes paran ante un coche y, si no se aparta en 2 s, dan media vuelta | unit `life.test.js` |
 | F-COC-05 | Atropellos: a más de 2 m/s el coche tumba a quien pilla (se levanta y sigue; Darío sangra); más despacio, la persona lo para | unit `bat.test.js` |
+| F-TRA-01 | Tractor con pala en la arena, al este de El Péndulo (también en el mapa, destino «Tractor»): E para subir y bajar; lento (≤ 25 km/h) y solo por la playa y la orilla | unit `tractor.test.js`, nav `tractor.jpg` |
+| F-TRA-02 | Pala: F (botón «Pala») la sube o la baja; abajo y avanzando por la arena se llena; G (botón «Vaciar») vuelca el cazo y deja un montón de arena, que se puede volver a cargar | unit `tractor.test.js`, nav `tractor-pala.jpg`, `tractor-monton.jpg` |
+| F-TRA-03 | Con la pala abajo arrastra a quien pilla por delante (hasta 6); con la pala arriba los levanta en el cazo; al dar marcha atrás, pararse o vaciar se caen, se levantan y siguen. A Darío lo tumba. Con la pala arriba, el morro tumba a quien atropella | unit `tractor.test.js` |
 | F-CAM-01 | Arrastrar gira la cámara; la rueda cambia la distancia; los edificios no la atraviesan | visual |
 
 ## Vóley

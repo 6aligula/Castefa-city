@@ -21,7 +21,7 @@
  */
 import './style.css'
 import * as T from 'three'
-import {createPerson,createCar,setContactShadows} from './actors.js'
+import {createPerson,createCar,createTractor,setContactShadows} from './actors.js'
 import {createCoast} from './coast.js'
 import {buildBeach} from './beach.js'
 import {buildCity} from './city.js'
@@ -31,12 +31,13 @@ import {makeTracks} from './tracks.js'
 import {populate} from './life.js'
 import {createDario} from './dario.js'
 import {createBat} from './bat.js'
+import {createLoader,tractorBody} from './tractor.js'
 import {createSpeech} from './speech.js'
 import {createSound} from './sound.js'
 import {createRadar} from './radar.js'
-import {Solids, parseGeo, dist, shore, walkZ, waterDepth, WADE, bounds, spawn, courts, nearestCourt, parkCar, segmentDistance, roadWidth} from './geography.js'
+import {Solids, parseGeo, dist, shore, walkZ, waterDepth, WADE, bounds, spawn, courts, nearestCourt, parkCar, parkTractor, segmentDistance, roadWidth} from './geography.js'
 import {clamp} from './shapes.js'
-import {createWalker,resetWalker,stepWalker,createCarState,stepCar,SURFACES,carGap,carsTouch} from './physics.js'
+import {createWalker,resetWalker,stepWalker,createCarState,stepCar,SURFACES,carGap,carsTouch,TRACTOR} from './physics.js'
 import {createFollowCamera} from './camera.js'
 import {createWake} from './wake.js'
 import {createInput} from './input.js'
@@ -101,19 +102,27 @@ async function start(){
   const player=createPerson(0), car=createCar(0)
   car.position.set(parkCar.x,.035,parkCar.z)
   car.rotation.y=parkCar.yaw
-  scene.add(player,car)
+  // Tractor con pala en la playa, entre El Péndulo y la orilla.
+  const tractor=createTractor()
+  tractor.position.set(parkTractor.x,.03,parkTractor.z)
+  tractor.rotation.y=parkTractor.yaw
+  scene.add(player,car,tractor)
   const sound=createSound(),radar=createRadar(geo,travel)
   const bat=createBat(player,{people:life.people,solids,sound:sound.play,special:dario})
+  const loader=createLoader(tractor,{scene,people:life.people,sound:sound.play,knock:bat.knock,isDown:bat.isDown,special:dario})
   // ?hora=19:45 empieza la tarde a esa hora (17:30-20:00): útil para probar la luz.
   const hour=/^(\d{1,2}):(\d{2})$/.exec(new URLSearchParams(location.search).get('hora')||'')
   let time=hour?clamp((hour[1]*60+ +hour[2]-1050)*11,0,1649):0,mode='walk',overlay='',hidden=false,soundOn=true,noticeTimer
-  const walker=createWalker(player.position),carState=createCarState(car.position,parkCar.yaw)
+  const walker=createWalker(player.position),carState=createCarState(car.position,parkCar.yaw),tractorState=createCarState(tractor.position,parkTractor.yaw)
   const view=createFollowCamera(camera,solids)
   let yaw=0,pitch=.19,zoom=1,lookTimeout=0,lastEvent=0,landed=0
   let pace=0,nearestStreet=0,hinted=false
   const mobile=()=>window.matchMedia('(pointer:coarse)').matches
-  const driving=()=>mode==='car'
-  const focus=()=>driving()?car.position:player.position
+  // driving: en un vehículo (descapotable o tractor); vehicle: en cuál.
+  const driving=()=>mode==='car'||mode==='tractor'
+  const vehicle=()=>mode==='tractor'?tractor:car
+  const vehicleState=()=>mode==='tractor'?tractorState:carState
+  const focus=()=>driving()?vehicle().position:player.position
   const target=new T.Vector3(),eye=new T.Vector3()
   function note(text,ms=1750){
     $('notice').hidden=false
@@ -124,6 +133,7 @@ async function start(){
   const keyHints={
     walk:[['Moverse','W A S D'],['Correr','Shift'],['Saltar','Espacio'],['Bate','F'],['Motosierra','G'],['Cámara','mouse']],
     car:[['Conducir','W A S D'],['Freno','Espacio'],['Bajar','E'],['Cámara','mouse']],
+    tractor:[['Conducir','W A S D'],['Freno','Espacio'],['Pala','F'],['Vaciar','G'],['Bajar','E']],
     volley:[['Moverse','W A S D'],['Golpear','Espacio'],['Salir','Esc']]
   }
   function changeMode(value){
@@ -131,8 +141,11 @@ async function start(){
     $('use').hidden=$('pass').hidden=$('beacon').hidden=true
     input.release();pace=0
     resetWalker(walker);carState.v=carState.steer=0;carState.yaw=car.rotation.y
+    tractorState.v=tractorState.steer=0;tractorState.yaw=tractor.rotation.y
+    loader.releaseAll()
     view.snap()
-    car.userData.driver.visible=driving()
+    car.userData.driver.visible=mode==='car'
+    tractor.userData.driver.visible=mode==='tractor'
     if(driving())setText($('kph'),0)
     player.visible=!driving()
     $('match').hidden=!game.active;$('nav').hidden=game.active
@@ -140,7 +153,10 @@ async function start(){
     $('atlas').hidden=game.active
     $('leave').hidden=!game.active
     $('photo').hidden=game.active
-    $('bat').hidden=$('saw').hidden=value!=='walk'
+    $('bat').hidden=$('saw').hidden=value!=='walk'&&value!=='tractor'
+    // En el tractor, los mismos botones mueven la pala.
+    setText($('bat'),value==='tractor'?'Pala':'Bate')
+    setText($('saw'),value==='tractor'?'Vaciar':'Motosierra')
     $('keys').innerHTML=keyHints[mode].map(([label,keys])=>'<div>'+label+'<small>'+keys.split(' ').map(key=>'<kbd>'+(key==='mouse'?'<svg><use href="#mouse"/></svg>':key)+'</kbd>').join('')+'</small></div>').join('')
     $('tap').textContent=game.active?'Golpear':driving()?'Freno':'Saltar'
     $('guide').textContent=game.active?'Muévete al círculo y golpea al llegar el balón. Si esperas hasta el último momento, rematas. Gana quien llegue a cinco puntos.':mobile()?'Arrastra la pantalla para mirar a tu alrededor. Usa el joystick para moverte. Toca el minimapa para viajar.':'Arrastra para mirar y usa la rueda para acercar la cámara. Pulsa E junto al coche o la pista. M abre el mapa y permite viajar. H oculta la interfaz.'
@@ -153,7 +169,7 @@ async function start(){
     $('hud').hidden=!!name||hidden
     $('notice').hidden=true
     if(name)speech.hush()
-    if(name==='map')radar.open(focus(),yaw,car.position,driving())
+    if(name==='map')radar.open(focus(),yaw,car.position,mode==='car',tractor.position)
     sound.update(0,{time,speed:0,beach:0,driving:driving(),paused:!!name})
   }
   function travel(dest){
@@ -163,15 +179,15 @@ async function start(){
       game=volley.getState()
     }
     hidden=false
-    changeMode(dest.car?'car':'walk')
-    yaw=dest.car?car.rotation.y:dest.yaw
+    changeMode(dest.car?'car':dest.tractor?'tractor':'walk')
+    yaw=dest.car?car.rotation.y:dest.tractor?tractor.rotation.y:dest.yaw
     pitch=dest.pitch ?? (dest.car ? .26 : .155);zoom=1
     player.position.set(dest.x,.04,dest.z)
     player.rotation.y=yaw
     showOverlay('')
     nearestStreet=0
     lookTimeout=0
-    if(dest.car)sound.play('enter')
+    if(dest.car||dest.tractor)sound.play('enter')
   }
   function leaveMatch(){
     travel({x:selected.x+9.4,z:selected.z,yaw:-Math.PI/2})
@@ -179,13 +195,16 @@ async function start(){
   function use(){
     if(overlay||game.active)return
     if(driving()){
+      const v=vehicle()
       for(const d of [1.73,-1.73,2.4,-2.4,3.8,-3.8]){
-        const x=car.position.x+Math.cos(car.rotation.y)*d,z=car.position.z-Math.sin(car.rotation.y)*d
-        if(!solids.blocked(x,z,.35)){travel({x,z,yaw:car.rotation.y});return}
+        const x=v.position.x+Math.cos(v.rotation.y)*d,z=v.position.z-Math.sin(v.rotation.y)*d
+        if(!solids.blocked(x,z,.35)){travel({x,z,yaw:v.rotation.y});return}
       }
       note('Busca un poco más de espacio para bajar')
     }else if(dist(player.position,car.position)<4.4){
       travel({x:car.position.x,z:car.position.z,car:true})
+    }else if(dist(player.position,tractor.position)<4.4){
+      travel({x:tractor.position.x,z:tractor.position.z,tractor:true})
     }else if(dist(player.position,nearestCourt(player.position))<12.8){
       selected=nearestCourt(player.position)
       volley=matches[courts.indexOf(selected)]
@@ -194,10 +213,15 @@ async function start(){
       hidden=false;volley.start();changeMode('volley');showOverlay('')
       volley.update(0,{x:0,z:0,hit:false},camera,player)
       sound.play('click')
-    }else note('Acércate a la pista o al coche')
+    }else note('Acércate a la pista, al coche o al tractor')
   }
   function pass(){if(!overlay&&dario.pass())sound.play('hit')}
-  function hitBat(tool='bat'){if(!overlay&&mode==='walk')bat.swing(tool)}
+  function hitBat(tool='bat'){
+    if(overlay)return
+    if(mode==='walk')bat.swing(tool)
+    // En el tractor: F sube o baja la pala y G la vacía.
+    else if(mode==='tractor')tool==='bat'?loader.toggle():loader.dump()
+  }
   function toggleMap(){if(!game.active)showOverlay(overlay==='map'?'':'map')}
   function setAudio(on){
     soundOn=on
@@ -264,13 +288,18 @@ async function start(){
   })
 
   function allowed(x,z,r,y=0){
-    if(x<bounds.west||x>bounds.east||z<bounds.north||z>shore(x)+(driving()?.4:WADE)||driving()&&z>walkZ(x)-2.5)return false
+    if(x<bounds.west||x>bounds.east||z<bounds.north)return false
+    // El descapotable no baja del paseo; el tractor solo va por la arena y la orilla.
+    if(mode==='tractor'){if(z<walkZ(x)+2.5||z>shore(x)+3.5)return false}
+    else if(z>shore(x)+(driving()?.4:WADE)||driving()&&z>walkZ(x)-2.5)return false
     return !solids.blocked(x,z,r,y)
   }
   function canWalk(x,z){
     if(!allowed(x,z,.28,walker.lift))return false
     const dx=x-car.position.x,dz=z-car.position.z,a=car.rotation.y
-    return Math.abs(Math.cos(a)*dx-Math.sin(a)*dz)>1.18||Math.abs(Math.sin(a)*dx+Math.cos(a)*dz)>2.38
+    if(Math.abs(Math.cos(a)*dx-Math.sin(a)*dz)<=1.18&&Math.abs(Math.sin(a)*dx+Math.cos(a)*dz)<=2.38)return false
+    const b=tractor.rotation.y,tx=x-tractor.position.x,tz=z-tractor.position.z
+    return tractorBody(loader.state.height).every(({u,r})=>Math.hypot(tx-u*Math.sin(b),tz-u*Math.cos(b))>r+.2)
   }
   /** Peatón: convierte la entrada relativa a la cámara en dirección del mundo y simula (physics.js). */
   function walk(dt,x,z,pulse){
@@ -328,6 +357,18 @@ async function start(){
     car.userData.animate(time,carState.v,carState.steer,ev)
     setText($('kph'),Math.round(pace*3.6))
   }
+  /** Tractor: el mismo modelo que el coche con los parámetros TRACTOR; la pala, tractor.js. */
+  function plow(dt,x,z){
+    const brake=input.keys.has('Space')
+    const ev=stepCar(tractorState,{throttle:-z,steer:-x,brake},dt,(nx,nz,a)=>
+      tractorBody(loader.state.height).every(({u,r,y})=>allowed(nx+u*Math.sin(a),nz+u*Math.cos(a),r,y)),TRACTOR)
+    tractor.rotation.y=tractorState.yaw
+    if(ev.impact>2)sound.play('click')
+    if(!input.dragging&&lookTimeout<=0)yaw=lerpAngle(yaw,tractor.rotation.y,1-Math.exp(-dt*4))
+    pace=Math.abs(tractorState.v)
+    tractor.userData.animate(time,tractorState.v,tractorState.steer)
+    setText($('kph'),Math.round(pace*3.6))
+  }
   function follow(dt){
     const riding=driving()
     const r=view.update(dt,{pos:focus(),yaw,pitch,zoom,riding,lift:walker.lift})
@@ -349,19 +390,21 @@ async function start(){
       $('use').hidden=$('beacon').hidden=true
       return
     }
-    radar.update(pos,yaw,car.position,driving())
-    const court=nearestCourt(pos),dc=dist(pos,car.position),dv=dist(pos,court)
-    const isCar=dc<dv, d=isCar?dc:dv
-    const mark=isCar?car.position:court
+    radar.update(pos,yaw,car.position,mode==='car')
+    // Lo más cercano a pie: el coche, el tractor o una pista (que se ve desde más lejos).
+    const court=nearestCourt(pos),dc=dist(pos,car.position),dtr=dist(pos,tractor.position),dv=dist(pos,court)
+    const kind=dtr<dc&&dtr<dv?'tractor':dc<dv?'car':'court'
+    const isCar=kind!=='court', d=kind==='tractor'?dtr:isCar?dc:dv
+    const mark=kind==='tractor'?tractor.position:isCar?car.position:court
     const close=isCar?d<4.4:d<12.8
     $('use').hidden=!(driving()?mobile():close)
-    setText($('use').lastElementChild,driving()?'Bajar':isCar?'Conducir':'Jugar a vóley')
-    markerPos.set(mark.x,(isCar?1.78:2.86)+.09*Math.sin(time*2.7),mark.z).project(camera)
+    setText($('use').lastElementChild,driving()?'Bajar':kind==='tractor'?'Subir al tractor':isCar?'Conducir':'Jugar a vóley')
+    markerPos.set(mark.x,(kind==='tractor'?3.1:isCar?1.78:2.86)+.09*Math.sin(time*2.7),mark.z).project(camera)
     const onScreen=markerPos.z<1&&markerPos.z>0&&Math.abs(markerPos.x)<.86&&markerPos.y<.6
     $('beacon').hidden=driving()||!onScreen||d>66||close
     if(!$('beacon').hidden){
       $('beacon').style.transform='translate('+((.5+.5*markerPos.x)*innerWidth)+'px,'+((.5-.5*markerPos.y)*innerHeight)+'px) translate(-50%,-100%)'
-      setText($('targetName'),isCar?'Descapotable':'Vóley playa')
+      setText($('targetName'),kind==='tractor'?'Tractor':isCar?'Descapotable':'Vóley playa')
       setText($('distance'),Math.round(d)+' m')
       $('beacon').querySelector('use').setAttribute('href',isCar?'#car':'#ball')
     }
@@ -397,7 +440,8 @@ async function start(){
       pace=game.speed
       if(game.event!==lastEvent){sound.play(game.sound);lastEvent=game.event}
     }else{
-      if(driving())drive(dt,x,z)
+      if(mode==='car')drive(dt,x,z)
+      else if(mode==='tractor')plow(dt,x,z)
       else walk(dt,x,z,pulse)
       follow(dt)
     }
@@ -406,10 +450,11 @@ async function start(){
     city(pos.x,pos.z);beach(pos.x,pos.z)
     tracks(time,dt,player,pace,mode==='walk')
     wake(time,dt,player.position,mode==='walk'?waterDepth(player.position.x,player.position.z):0,pace)
-    bat.restore()
+    bat.restore();loader.restore()
     // El tráfico y los peatones paran ante el descapotable y ante el jugador a pie.
     life(time,pos,game.active?selected:null,{car:{x:car.position.x,z:car.position.z,yaw:carState.yaw},walker:driving()?null:player.position})
     dario.update(dt,{time,player:player.position,yaw,driving:driving(),match:game,court:selected})
+    loader.update(dt,time,mode==='tractor'?tractorState.v:0)
     bat.update(dt,time,canWalk)
     sound.update(dt,{time,speed:pace,beach:clamp((pos.z+40)/80,0,1),driving:driving(),paused:false,saw:bat.state.held==='saw'?(bat.state.swing>0?2:1):0})
     if(!hidden)hud()
@@ -422,6 +467,7 @@ async function start(){
     mode,overlay,speed:pace,lift:walker.lift,grounded:walker.grounded,
     player:{x:player.position.x,y:player.position.y,z:player.position.z},
     car:{x:car.position.x,z:car.position.z,v:carState.v,yaw:carState.yaw},
+    tractor:{x:tractor.position.x,z:tractor.position.z,v:tractorState.v,yaw:tractorState.yaw,height:loader.state.height,load:loader.state.load,carried:loader.state.carried,piles:loader.state.piles,dumps:loader.state.dumps},
     match:{active:game.active,phase:game.phase,score:game.score,opponent:game.opponent},
     dario:{scene:dario.state.scene,whisper:dario.state.whisper,girl:dario.girl.state.mode,touches:dario.girl.state.touches,mode:dario.state.mode,topic:dario.state.topic,phrase:dario.state.phrase,clip:dario.state.clip,passes:dario.state.passes,hits:dario.state.hits,down:dario.state.down,lost:dario.state.lost,x:dario.person.position.x,z:dario.person.position.z},
     bat:{swing:bat.state.swing,hits:bat.state.hits,tool:bat.state.tool,held:bat.state.held},

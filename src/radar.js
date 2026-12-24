@@ -155,13 +155,15 @@ function nearby(g, dx, dy, car) {
   g.restore()
 }
 
-function destinations(car, driving, yaw) {
+function destinations(car, driving, yaw, tractor) {
   return [
     ['Vóley', { x: COURT.x + 7, z: COURT.z, yaw: -Math.PI / 2 }],
     ['El Péndulo', { x: -3, z: 20.25, yaw: Math.PI+.04, pitch: .052 }],
     ['Coche', { x: car.x, z: car.z, yaw: driving ? yaw : car.yaw ?? parkCar.yaw, car: true }],
     ['Centro', { x:plaza.x+5, z:plaza.z+4, pitch: -.11, yaw: Math.atan2(258.95 - plaza.x-5, -962.69 - plaza.z-4) }],
-    ['Castillo', { x: 307.81, z: -1150.18, yaw: 2.802, pitch: .016 }]
+    ['Castillo', { x: 307.81, z: -1150.18, yaw: 2.802, pitch: .016 }],
+    // Al final, para no cambiar el orden que usa scripts/smoke.mjs.
+    ...tractor ? [['Tractor', { x: tractor.x, z: tractor.z, yaw: 0, tractor: true }]] : []
   ]
 }
 
@@ -273,8 +275,9 @@ export function createRadar(geo, travel) {
     player(map, X(pos.x), Y(pos.z), yaw, 11)
   }
 
-  function open(pos, yaw, car, driving) {
-    const stops = destinations(car, driving, yaw)
+  /** tractor: dónde está el tractor de la playa (opcional). */
+  function open(pos, yaw, car, driving, tractor) {
+    const stops = destinations(car, driving, yaw, tractor)
     snapshot = { pos: { x: pos.x, z: pos.z }, yaw, stops }
     pins.replaceChildren()
     choices.replaceChildren()

@@ -36,9 +36,9 @@ Capas, de abajo arriba. Una capa solo importa de las de debajo.
 | Atrezo | `props.js` | Piezas reutilizables que escriben en un `Batch` |
 | Lugares | `places/*.js`, `landmarks.js` | Un lugar real con nombre propio por archivo, con sus fuentes |
 | Escenarios | `coast.js`, `beach.js`, `city.js` (+ `cityprops.js`) | Disposición: dónde va cada cosa, troceada en bloques |
-| Actores | `actors.js` (fachada), `actors/mesh.js`, `actors/person.js` (cuerpo, LOD), `actors/head.js` (cara), `actors/hair.js` (mechones), `actors/skin.js` (material piel/pelo/ojos/tela), `actors/car.js` | Personas y coches: geometría y animación, nunca posición |
+| Actores | `actors.js` (fachada), `actors/mesh.js`, `actors/person.js` (cuerpo, LOD), `actors/head.js` (cara), `actors/hair.js` (mechones), `actors/skin.js` (material piel/pelo/ojos/tela), `actors/car.js`, `actors/tractor.js` | Personas y coches: geometría y animación, nunca posición |
 | Cielo y luz | `daylight.js`, `sky.js`, `post.js` | Hora y sol, cielo fotográfico con IBL, postprocesado (GTAO, bloom) |
-| Sistemas | `volley.js`, `life.js`, `dario.js` (+ `girl.js`), `bat.js` (bate y motosierra), `tracks.js`, `wake.js`, `sound.js`, `radar.js`, `camera.js`, `input.js` | Cada uno expone `update` o `animate` |
+| Sistemas | `volley.js`, `life.js`, `dario.js` (+ `girl.js`), `bat.js` (bate y motosierra), `tractor.js`, `tracks.js`, `wake.js`, `sound.js`, `radar.js`, `camera.js`, `input.js` | Cada uno expone `update` o `animate` |
 | Orquestación | `main.js` | Conecta sistemas, entrada e interfaz. Sin lógica nueva |
 
 Convenciones:
@@ -82,6 +82,7 @@ Convenciones:
 - Pistas de vóley: posición en `geography.js › courts`, juego en `volley.js`.
 - Darío: `dario.js` (comportamiento y frases), `speech.js` (bocadillo y voz).
 - Bate de béisbol: `bat.js` (golpe y a quién alcanza), `physics.js › tumble` (caída), acción `bat` en `actors/person.js`. Sangre de Darío: `blood.js` (`BLOOD` la quita).
+- Tractor con pala: `actors/tractor.js` (malla y `LOADER`), `tractor.js` (pala: arena, montones, arrastrar gente), `physics.js › TRACTOR`, `main.js › plow`.
 - Movimiento: `physics.js` (simulación), `main.js › walk/drive` (entrada).
 - Cámara: `camera.js` (exploración) y `volley.js` (partido).
 - Luz y hora: `daylight.js` (cálculo) y `coast.js` (aplicación).

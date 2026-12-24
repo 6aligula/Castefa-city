@@ -45,6 +45,8 @@ export const spawn={x:10.4,z:25.65,yaw:-Math.PI/2-.105}
 export const plaza={x:268,z:-951}
 export const castle={x:304,z:-1189}
 export const parkCar={x:-1,z:-23.5,yaw:-1.47}
+/** Tractor con pala aparcado en la arena, al este de El Péndulo, mirando a Barcelona. */
+export const parkTractor={x:27,z:31,yaw:Math.PI/2}
 
 /** Lon/lat → metros del juego, con la playa comprimida en profundidad. */
 export function project([lon,lat]){

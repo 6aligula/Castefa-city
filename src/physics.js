@@ -127,6 +127,28 @@ export const CAR = {
   bounce: .18,        // fracción de velocidad devuelta al chocar
 }
 
+/**
+ * Parámetros del tractor de la playa: lento y con mucho par. Máxima ~25 km/h;
+ * gira cerrado y apenas rebota (es pesado).
+ */
+export const TRACTOR = {
+  ...CAR,
+  top: 7,
+  reverse: 3,
+  engine: 2.6,
+  power: 14,
+  brake: 6,
+  handbrake: 8,
+  drag: .004,
+  rolling: .7,
+  wheelbase: 2.2,
+  maxSteer: .62,
+  steerRate: 6,
+  bounce: .05,
+}
+
+const DEFAULT_CAR = CAR
+
 /** Estado del coche. `pos` como en createWalker; `yaw` en radianes. */
 export function createCarState(pos, yaw = 0) {
   return {pos, yaw, v: 0, steer: 0}
@@ -140,10 +162,11 @@ export function createCarState(pos, yaw = 0) {
  * @param {number} dt segundos
  * @param {(x:number,z:number,yaw:number)=>boolean} canPlace comprueba si la
  *   carrocería cabe en esa posición
+ * @param {typeof CAR} [CAR] parámetros del vehículo (CAR o TRACTOR)
  * @returns {{impact:number, accel:number, lateral:number}} velocidad perdida
  *   al chocar, aceleración longitudinal y aceleración lateral (m/s²)
  */
-export function stepCar(s, input, dt, canPlace) {
+export function stepCar(s, input, dt, canPlace, CAR = DEFAULT_CAR) {
   const v0 = s.v
   const t = Math.max(-1, Math.min(1, input.throttle))
   let a = 0

@@ -34,7 +34,8 @@ function makeWheel() {
   return g.finish()
 }
 
-function makeDriver(id) {
+/** Conductor sentado (manos al volante), en la postura del descapotable. */
+export function makeDriver(id) {
   const g = new Shapes(), skin = skinTones[id % skinTones.length]
   g.kindOf = surfaceKinds(skin, hairTones[id % hairTones.length])
   torso(g, id, skin, false, ...outfits[id % outfits.length])

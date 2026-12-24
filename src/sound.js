@@ -173,6 +173,15 @@ export function createSound() {
       case 'click':
         note('sine', 912, 640, 0.08, 0.091)
         break
+      case 'scoop':
+        // La cuchilla de la pala entra en la arena.
+        note('noise', 1100, 260, .45, .32, 0, 0, .06)
+        break
+      case 'dump':
+        // La arena cae del cazo: rumor largo y golpe sordo.
+        note('noise', 1800, 180, .9, .4, 0, 0, .08)
+        note('sine', 90, 40, .35, .3, .12)
+        break
       case 'enter':
         note('noise', 2800, 260, 0.15, 0.4)
         note('sine', 127, 48, 0.26, 0.31, 0.02)
