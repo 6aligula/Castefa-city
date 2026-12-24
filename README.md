@@ -20,6 +20,7 @@ Para mostrar las tres experiencias en un par de minutos, empieza caminando hacia
 | Sacar o devolver el balón | Espacio |
 | Pasarle el balón a Darío | Q |
 | Golpear con el bate de béisbol | F o botón «Bate» |
+| Clavar el punzón de cocina (5 pinchazos matan) | H o botón «Punzón» |
 | Abrir o cerrar el mapa de viaje rápido | M o clic en el minimapa |
 | Pausar la exploración, salir del partido o cerrar el mapa | Esc |
 | Pausar durante el partido | Botón de pausa |

@@ -1,7 +1,7 @@
 /**
  * Brazos sueltos: le quita un brazo a una persona (el hueso se encoge hasta el
  * hombro y queda un muñón) y hace una copia de ese brazo, sin esqueleto, para
- * que el mundo la deje caer. Humor de dibujos animados: solo lo usa Darío (blood.js).
+ * que el mundo la deje caer. Humor de dibujos animados: lo usa blood.js con Darío y con cualquiera.
  *
  * AGENTE CODIFICADOR: lee AGENTS.md antes de tocar este archivo. Aquí solo hay
  * geometría: la posición y el vuelo del brazo los pone blood.js.

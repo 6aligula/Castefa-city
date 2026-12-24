@@ -1,5 +1,5 @@
 /**
- * Sangre de dibujos animados para Darío: gotas al recibir el golpe, manchas en
+ * Sangre de dibujos animados (Darío y cualquiera al que se golpee, bat.js): gotas al recibir el golpe, manchas en
  * la arena y en su ropa y su cara. Crece con cada batazo hasta un tope.
  *
  * AGENTE CODIFICADOR: lee AGENTS.md antes de tocar este archivo. Todo sale de

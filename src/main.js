@@ -109,7 +109,7 @@ async function start(){
   tractor.rotation.y=parkTractor.yaw
   scene.add(player,car,tractor)
   const sound=createSound(),radar=createRadar(geo,travel)
-  const bat=createBat(player,{people:life.people,solids,sound:sound.play,special:dario})
+  const bat=createBat(player,{people:[...life.people,...club.people],solids,sound:sound.play,special:dario,scene})
   const loader=createLoader(tractor,{scene,people:life.people,sound:sound.play,knock:bat.knock,isDown:bat.isDown,special:dario})
   // ?hora=19:45 empieza la tarde a esa hora (17:30-20:00): útil para probar la luz.
   const hour=/^(\d{1,2}):(\d{2})$/.exec(new URLSearchParams(location.search).get('hora')||'')
@@ -132,7 +132,7 @@ async function start(){
     noticeTimer=setTimeout(()=>$('notice').hidden=true,ms)
   }
   const keyHints={
-    walk:[['Moverse','W A S D'],['Correr','Shift'],['Saltar','Espacio'],['Bate','F'],['Motosierra','G'],['Cámara','mouse']],
+    walk:[['Moverse','W A S D'],['Correr','Shift'],['Saltar','Espacio'],['Bate','F'],['Motosierra','G'],['Punzón','H'],['Cámara','mouse']],
     car:[['Conducir','W A S D'],['Freno','Espacio'],['Bajar','E'],['Cámara','mouse']],
     tractor:[['Conducir','W A S D'],['Freno','Espacio'],['Pala','F'],['Vaciar','G'],['Bajar','E']],
     volley:[['Moverse','W A S D'],['Golpear','Espacio'],['Salir','Esc']]
@@ -155,6 +155,7 @@ async function start(){
     $('leave').hidden=!game.active
     $('photo').hidden=game.active
     $('bat').hidden=$('saw').hidden=value!=='walk'&&value!=='tractor'
+    $('awl').hidden=value!=='walk'
     // En el tractor, los mismos botones mueven la pala.
     setText($('bat'),value==='tractor'?'Pala':'Bate')
     setText($('saw'),value==='tractor'?'Vaciar':'Motosierra')
@@ -221,7 +222,7 @@ async function start(){
     if(overlay)return
     if(mode==='walk')bat.swing(tool)
     // En el tractor: F sube o baja la pala y G la vacía.
-    else if(mode==='tractor')tool==='bat'?loader.toggle():loader.dump()
+    else if(mode==='tractor'&&tool!=='awl')tool==='bat'?loader.toggle():loader.dump()
   }
   function toggleMap(){if(!game.active)showOverlay(overlay==='map'?'':'map')}
   function setAudio(on){
@@ -262,6 +263,7 @@ async function start(){
   $('pass').onclick=()=>pass()
   $('bat').onpointerdown=()=>hitBat('bat')
   $('saw').onpointerdown=()=>hitBat('saw')
+  $('awl').onpointerdown=()=>hitBat('awl')
   $('photo').onclick=photo
   const input=createInput({
     canvas,stick:$('stick'),tap:$('tap'),
@@ -274,6 +276,7 @@ async function start(){
       if(code==='KeyQ')pass()
       if(code==='KeyF')hitBat('bat')
       if(code==='KeyG')hitBat('saw')
+      if(code==='KeyH')hitBat('awl')
       if(code==='KeyH')photo()
       return false
     },

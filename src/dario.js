@@ -61,6 +61,10 @@ const CHAT=['pide','ego','insulto','saque','ego','insulto','pide','saque','insul
 const RAGE=8
 /** Batazos que aguanta entero: con cada uno de más pierde un brazo (blood.js › sever), hasta quedarse sin ninguno. */
 export const MAIMS=3
+/** Pinchazos de punzón que lo matan (el mismo número que en bat.js › STABS). */
+export const DARIO_STABS=5
+/** Muerto, revive en su sitio cuando el jugador se aleja tanto, m. */
+const REVIVES=70
 /** Distancias a la pista más cercana, m: cuándo viene y cuándo se da por vencido. */
 export const COMES=20, GIVES_UP=29
 const HOME={x:-15,z:31.8}
@@ -136,7 +140,7 @@ export function createDario(scene,solids,{pickScene=()=>'espera'}={}){
   person.rotation.y=1.2
   scene.add(person,ball)
   const girl=createGirl(scene)
-  const state={scene:'espera',whisper:false,mode:'espera',phrase:'',clip:'',topic:'',said:0,left:0,canPass:false,throwing:0,passes:0,hits:0,rage:0,down:false,lost:0}
+  const state={scene:'espera',whisper:false,mode:'espera',phrase:'',clip:'',topic:'',said:0,left:0,canPass:false,throwing:0,passes:0,hits:0,rage:0,down:false,lost:0,stabs:0,dead:false}
   const last={},goal=new T.Vector3(HOME.x,0,HOME.z)
   let wait=4,chat=0,cheer=0,hit=0,toss=null,fall=null,playing=false,score=0,opponent=0,regroup=false,shows=0,gone=false
 
@@ -210,18 +214,34 @@ export function createDario(scene,solids,{pickScene=()=>'espera'}={}){
    * En el suelo también se le puede dar. Es inmortal: siempre vuelve a levantarse,
    * aunque a partir del cuarto batazo vaya perdiendo los brazos. La motosierra
    * le arranca uno en cada tajo, desde el primero.
+   * El punzón no lo tumba: sangra y protesta, y al quinto pinchazo se muere
+   * (DARIO_STABS). Muerto se queda tirado y callado hasta que el jugador se va lejos.
    * @param {{x:number,z:number}} from desde dónde le dan
-   * @param {'bat'|'saw'} [tool]
+   * @param {'bat'|'saw'|'awl'} [tool]
    */
   function strike(from,tool='bat'){
+    if(state.dead)return false
     const lying=fall&&fall.t>TUMBLE.flight+.1&&fall.t<TUMBLE.lying
     if(fall&&!lying||playing)return false
     const a=Math.atan2(at.x-from.x,at.z-from.z)
     if(rallying())girl.rest(SEAT) // se acabó el peloteo
     blood.hit(a)
     state.hits++
+    if(tool==='awl'){
+      state.stabs++
+      state.rage=Math.min(RAGE,state.rage+1)
+      if(state.stabs<DARIO_STABS){
+        if(!lying){hit=.32;say('golpe')}
+        else{fall.jolt=1;puddle()}
+        return true
+      }
+      // Quinto pinchazo: se muere.
+      state.dead=true
+      state.phrase='';state.clip='';state.topic='';state.left=0
+      if(lying){fall.dead=true;fall.said=true;puddle();return true}
+    }
     state.rage=Math.min(RAGE,state.rage+1)
-    const maimed=(tool==='saw'||state.hits>MAIMS)&&blood.sever(a)!==0
+    const maimed=tool!=='awl'&&(tool==='saw'||state.hits>MAIMS)&&blood.sever(a)!==0
     state.lost=blood.state.lost
     if(lying){
       fall.t=TUMBLE.flight
@@ -235,7 +255,7 @@ export function createDario(scene,solids,{pickScene=()=>'espera'}={}){
     let far=1.9
     while(far>0&&solids.blocked(at.x+Math.sin(a)*far,at.z+Math.cos(a)*far,.3))far-=.3
     far=Math.max(0,far)
-    fall={t:0,yaw:a+Math.PI,from:start,rest:new T.Vector3(start.x+Math.sin(a)*far,start.y,start.z+Math.cos(a)*far),said:false,jolt:0,wet:false,maimed}
+    fall={t:0,yaw:a+Math.PI,from:start,rest:new T.Vector3(start.x+Math.sin(a)*far,start.y,start.z+Math.cos(a)*far),said:state.dead,jolt:0,wet:false,maimed,dead:state.dead}
     state.down=true
     state.canPass=false
     state.left=0
@@ -254,6 +274,7 @@ export function createDario(scene,solids,{pickScene=()=>'espera'}={}){
   }
   function tumbling(dt,time){
     fall.t+=dt
+    if(fall.dead)fall.t=Math.min(fall.t,TUMBLE.lying) // muerto: no se levanta
     const pose=tumble(fall.t)
     if(!fall.said&&fall.t>.85){fall.said=true;say(fall.maimed?'brazo':'golpe')}
     if(pose.done){
@@ -267,7 +288,15 @@ export function createDario(scene,solids,{pickScene=()=>'espera'}={}){
     if(!pose.flying&&!fall.wet){fall.wet=true;puddle()}
     at.y+=pose.lift+.12*Math.sin(Math.PI*fall.jolt)
     person.rotation.set(pose.tilt,fall.yaw,0,'YXZ')
-    person.userData.animate(time,0,pose.flying?'jump':fall.t>.85?'cheer':'idle')
+    person.userData.animate(time,0,pose.flying?'jump':fall.t>.85&&!fall.dead?'cheer':'idle')
+  }
+  /** Vuelve a la vida en su sitio, con los brazos que le queden. */
+  function revive(){
+    fall=null
+    state.dead=false;state.down=false;state.stabs=0;state.rage=0
+    at.set(HOME.x,at.y,HOME.z);person.rotation.set(0,1.2,0)
+    goal.set(HOME.x,0,HOME.z)
+    state.mode='espera'
   }
   function flyBall(dt,player){
     if(!toss)return
@@ -306,6 +335,10 @@ export function createDario(scene,solids,{pickScene=()=>'espera'}={}){
     const touched=girl.update(dt,time,rallying()&&!fall&&dist(at,DARIO_SPOT)<.6?person:null)
     if(touched==='dario')hit=.32
     if(girl.state.mode!=='fuera')girl.person.visible=dist(player,girl.person.position)<112
+    if(state.dead){
+      if(dist(player,at)>REVIVES)revive()
+      else{person.visible=true;return tumbling(dt,time)}
+    }
     if(fall&&match.active)stand()
     if(fall)return tumbling(dt,time)
     let speed=0

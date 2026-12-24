@@ -164,6 +164,16 @@ export function createSound() {
         note('sawtooth', 210, 70, .32, .16)
         note('noise', 5200, 2400, .22, .22, .05)
         break
+      case 'pincha':
+        // El punzón entra: chasquido seco y húmedo.
+        note('noise', 3800, 900, .12, .5)
+        note('sine', 320, 120, .1, .3)
+        break
+      case 'muere':
+        // Último pinchazo: golpe sordo y un quejido que se apaga.
+        note('noise', 1200, 150, .5, .5)
+        note('triangle', 300, 110, 1.1, .16, .08, 0, .05)
+        break
       case 'bat':
         note('triangle', 520, 150, 0.12, 0.5)
         note('sine', 150, 52, 0.22, 0.5)

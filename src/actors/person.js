@@ -172,8 +172,8 @@ export function createPerson(seed = 0, { swim = false, look = null } = {}) {
    * controlador del mundo; aquí solo se mueve el cuerpo.
    * @param {number} time reloj del juego, s
    * @param {number} speed velocidad horizontal, m/s
-   * @param {'idle'|'walk'|'run'|'jump'|'hit'|'serve'|'sit'|'cheer'|'bat'|'saw'|'dance'|'sniff'} action
-   *   dance: baila en el sitio; sniff: se lleva una mano a la nariz y agacha la cabeza
+   * @param {'idle'|'walk'|'run'|'jump'|'hit'|'serve'|'sit'|'cheer'|'bat'|'saw'|'dance'|'sniff'|'awl'} action
+   *   awl: pinchazo con el punzón (avance en body.swing); dance: baila en el sitio; sniff: se lleva una mano a la nariz y agacha la cabeza
    * @param {{accel?:number, turn?:number, landed?:number, swing?:number, low?:boolean}} [body] aceleración
    *   longitudinal (m/s²), velocidad de giro (rad/s) e impacto al aterrizar (m/s)
    *   y avance del golpe con el bate o la motosierra (0..1), bajo si el otro está en el suelo
@@ -190,7 +190,7 @@ export function createPerson(seed = 0, { swim = false, look = null } = {}) {
     const running = action === 'run' ? 1 : THREE.MathUtils.smoothstep(v, 2, 4.5)
     const air = action === 'jump', hit = action === 'hit', cheer = action === 'cheer', sit = action === 'sit'
     const serve = action === 'serve', saw = action === 'saw', bat = action === 'bat' || saw
-    const dance = action === 'dance', sniff = action === 'sniff'
+    const dance = action === 'dance', sniff = action === 'sniff', awl = action === 'awl'
     // Ritmo del baile; los ancianos van algo más despacio.
     const beat = time * (look?.old ? 4.6 : 6.4) + seed * 1.7
     if (hit && lastAction !== 'hit') hitTime = time
@@ -203,7 +203,7 @@ export function createPerson(seed = 0, { swim = false, look = null } = {}) {
     phase = (phase + dt * min(2.24, max(.8, v * stance / length))) % 1
     const cycle = TAU * (phase + (.5 - stance) / 2)
     const swing = cos(cycle), breath = sin(time * 2.7 + seed * 23)
-    const idle = (1 - motion) * (hit || air || sit || cheer || serve || bat ? 0 : 1)
+    const idle = (1 - motion) * (hit || air || sit || cheer || serve || bat || awl ? 0 : 1)
     // En reposo una pierna soporta más peso y el hombro opuesto desciende.
     // Balanceo lento para que el apoyo cambie sin deslizar los pies.
     const shift = idle * sin(time*.66 + 1.2 + seed*3.1)
@@ -243,6 +243,12 @@ export function createPerson(seed = 0, { swim = false, look = null } = {}) {
       back.rotation.y = .45 * ease3(w, 0, .3) - .9 * ease3(w, .3, .58) + .45 * ease3(w, .78, 1)
       back.rotation.x += .1 + (body.low ? .7 : .32) * cut
       neck.rotation.y = -back.rotation.y * .75
+    } else if (awl) {
+      // Pinchazo: recoge el brazo, lo lanza al frente con el cuerpo y lo saca.
+      const thrust = ease3(w, .15, .45) * (1 - ease3(w, .62, 1))
+      back.rotation.y = .25 - .5 * thrust
+      back.rotation.x += .06 + .2 * thrust
+      neck.rotation.y = -back.rotation.y * .7
     } else if (bat) {
       // Carga a la derecha, barrido rápido a la izquierda y vuelta.
       back.rotation.y = -1.15 * ease3(w, 0, .3) + 2.3 * ease3(w, .34, .62) - 1.15 * ease3(w, .72, 1)
@@ -311,6 +317,12 @@ export function createPerson(seed = 0, { swim = false, look = null } = {}) {
         reach = s === 1 ? -.85 : -.55
         flex = s === 1 ? -2.15 - .05 * sin(time * 9) : -.5
         spread = s === 1 ? -.05 : .2
+      } else if (awl) {
+        // La mano del punzón (la izquierda del esqueleto, la del bate) va y vuelve; la otra, de guardia.
+        const thrust = ease3(w, .15, .45) * (1 - ease3(w, .62, 1))
+        reach = s === -1 ? -.55 - 1.05 * thrust : -.5
+        flex = s === -1 ? -1.7 + 1.5 * thrust : -1.25
+        spread = s === -1 ? .05 : .2
       } else if (saw) {
         // Brazos hacia delante, a la altura de la cintura, temblando con el motor.
         reach = -.95 + .025 * sin(time * 71)

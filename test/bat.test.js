@@ -1,16 +1,16 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import {createBat,REACH} from '../src/bat.js'
-import {createDario,MAIMS} from '../src/dario.js'
+import {createBat,REACH,STABS,REVIVE} from '../src/bat.js'
+import {createDario,MAIMS,DARIO_STABS} from '../src/dario.js'
 import {createPerson} from '../src/actors.js'
 import {tumble,TUMBLE} from '../src/physics.js'
 import {Solids,courts,dist} from '../src/geography.js'
 
-function street(solids=new Solids(),special){
+function street(solids=new Solids(),special,scene){
   const player=createPerson(0),people=[createPerson(5),createPerson(6)],heard=[]
   people[0].position.set(0,.04,1.8);people[1].position.set(0,.04,-REACH-1)
-  const bat=createBat(player,{people,solids,sound:s=>heard.push(s),special})
+  const bat=createBat(player,{people,solids,sound:s=>heard.push(s),special,scene})
   let time=0
   /** life: lo que hace life.js con la gente en cada fotograma. */
   const run=(seconds,life=()=>{},each=()=>{})=>{
@@ -100,7 +100,7 @@ test('Darío cae, protesta desde el suelo y con cada batazo insulta más',()=>{
   assert.ok(calm<angry&&angry<furious,[calm,angry,furious].join(' < '))
 })
 
-test('Darío es inmortal: cincuenta batazos, también en el suelo, y sigue hablando',()=>{
+test('Con bate, Darío es inmortal: cincuenta batazos, también en el suelo, y sigue hablando',()=>{
   const scene=new T.Scene(),dario=createDario(scene,new Solids()),player=new T.Vector3(-8,0,26)
   const match={active:false,score:0,opponent:0,finished:false}
   let time=0
@@ -197,4 +197,64 @@ test('F-COC-05 Un atropello tumba a la persona lejos del coche y se levanta',()=
   assert.ok(near.position.z>1.8+1,'sale despedida hacia delante del coche')
   run(TUMBLE.up+6)
   assert.ok(!bat.isDown(near))
+})
+
+test('F-ARM-01 Con cinco pinchazos de punzón, cualquiera se muere y se queda tirado hasta que te alejas',()=>{
+  const scene=new T.Scene(),{player,people:[near,far],bat,heard,run}=street(new Solids(),undefined,scene)
+  assert.equal(STABS,5)
+  for(let i=1;i<STABS;i++){
+    assert.equal(bat.swing('awl'),true);run(.6)
+    assert.equal(bat.state.hits,i)
+    assert.equal(bat.isDown(near),false,'los primeros pinchazos no lo tumban')
+    assert.equal(bat.isDead(near),false)
+  }
+  assert.equal(bat.state.held,'awl');assert.ok(bat.awl.visible,'el punzón, en la mano')
+  bat.swing('awl');run(.6)
+  assert.ok(bat.isDead(near),'al quinto, muerto')
+  assert.ok(heard.includes('muere')&&heard.filter(h=>h==='pincha').length===STABS)
+  run(20)
+  assert.ok(bat.isDown(near)&&near.rotation.x<-1.5,'muerto no se levanta')
+  bat.swing('awl');run(.6)
+  assert.equal(bat.state.hits,STABS,'a un muerto ya no se le pincha')
+  assert.equal(far.rotation.x,0)
+  player.position.set(0,0,-REVIVE-20);run(.1)
+  assert.equal(bat.isDead(near),false,'lejos, revive');assert.equal(bat.isDown(near),false)
+  assert.equal(near.rotation.x,0)
+})
+
+test('F-ARM-02 Los demás sangran como Darío: el bate, pasados MAIMS golpes, y la motosierra, siempre, arrancan un brazo',()=>{
+  const scene=new T.Scene(),{player,people:[near],bat,run}=street(new Solids(),undefined,scene)
+  const arm=s=>near.userData.limbs.find(l=>l.s===s).arm.scale.x
+  const hit=tool=>{while(!bat.swing(tool))run(.1);run(.7);player.position.set(0,0,0);player.rotation.y=0;run(5);near.position.set(0,.04,1.8)}
+  for(let i=0;i<MAIMS;i++)hit('bat')
+  assert.equal(arm(-1),1,'tres batazos, entero')
+  assert.ok(bat.wounds.get(near).bleeds,'sangra')
+  hit('bat')
+  assert.ok(arm(-1)<.01,'al cuarto, sin brazo')
+  hit('saw')
+  assert.ok(arm(1)<.01,'la motosierra le quita el otro')
+})
+
+test('F-ARM-03 Darío se muere con cinco pinchazos, se calla, y revive al volver de lejos',()=>{
+  const scene=new T.Scene(),dario=createDario(scene,new Solids()),player=new T.Vector3(-8,0,26)
+  const match={active:false,score:0,opponent:0,finished:false}
+  let time=0
+  const run=s=>{for(let t=0;t<s;t+=1/30)dario.update(1/30,{time:time+=1/30,player,yaw:0,driving:false,match,court:courts[0]})}
+  run(8)
+  for(let i=1;i<DARIO_STABS;i++){
+    assert.equal(dario.strike(player,'awl'),true);run(1)
+    assert.equal(dario.state.dead,false);assert.equal(dario.state.down,false,'el punzón no lo tumba')
+  }
+  assert.equal(dario.state.lost,0,'ni le arranca brazos')
+  assert.equal(dario.strike(player,'awl'),true)
+  assert.ok(dario.state.dead)
+  const said=dario.state.said
+  run(30)
+  assert.ok(dario.state.down&&dario.person.rotation.x<-1.5,'muerto en el suelo')
+  assert.equal(dario.state.said,said,'callado');assert.equal(dario.state.phrase,'')
+  assert.equal(dario.strike(player,'bat'),false,'a un muerto no se le pega')
+  player.set(-8,0,-80);run(1)
+  assert.equal(dario.state.dead,false);assert.equal(dario.person.rotation.x,0)
+  player.set(-8,0,26);run(10)
+  assert.ok(dario.state.said>said,'vuelve a hablar')
 })
